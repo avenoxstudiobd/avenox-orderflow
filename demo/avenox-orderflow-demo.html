@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%0A%20%20%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%2309090B%22/%3E%0A%20%20%3Cpath%20d%3D%22M16%205L26%2010.6V21.4L16%2027L6%2021.4V10.6L16%205Z%22%20stroke%3D%22%23FAFAFA%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22miter%22/%3E%0A%20%20%3Cpath%20d%3D%22M6.6%2010.9L16%2016.2V26.4%22%20stroke%3D%22%23FAFAFA%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22square%22/%3E%0A%20%20%3Cpath%20d%3D%22M16%2016.2L21.6%2012.9%22%20stroke%3D%22%23FAFAFA%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22square%22/%3E%0A%20%20%3Cpath%20d%3D%22M18%2011.6L23.2%2012L21.2%2016.8L19.8%2014L18%2011.6Z%22%20fill%3D%22%23FAFAFA%22/%3E%0A%3C/svg%3E" />
+  <title>Avenox OrderFlow — Seller Dispatch, Profit &amp; Thermal Print</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #09090B;
+      --surface: #111113;
+      --surface-2: #18181B;
+      --ink: #FAFAFA;
+      --muted: #A1A1AA;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-hover: rgba(255, 255, 255, 0.24);
+      --grid-line: rgba(255, 255, 255, 0.055);
+    }
+    html.light-theme {
+      --bg: #FFFFFF;
+      --surface: #FAFAFA;
+      --surface-2: #F4F4F5;
+      --ink: #09090B;
+      --muted: #52525B;
+      --border: #E4E4E7;
+      --border-hover: #A1A1AA;
+      --grid-line: rgba(9, 9, 11, 0.055);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', 'Hind Siliguri', system-ui, sans-serif;
+    }
+    html { font-size: 16.5px; }
+    @media (min-width: 768px) { html { font-size: 17.5px; } }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+      letter-spacing: -0.025em;
+    }
+    body { /* typography base */
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Infiner animated architectural grid with radial fade */
+    .infiner-grid {
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridDrift 26s linear infinite;
+      -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, #000 35%, transparent 100%);
+      mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, #000 35%, transparent 100%);
+    }
+    @keyframes gridDrift {
+      0% { background-position: 0 0; }
+      100% { background-position: 48px 48px; }
+    }
+
+    /* Smooth infinite marquee */
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 28s linear infinite;
+    }
+    .marquee-track:hover { animation-play-state: paused; }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Scroll-triggered staggered reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      filter: blur(4px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), filter 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+    .infiner-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .infiner-card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+    }
+    @media print {
+      html { font-size: 16px !important; }
+      body { background: #FFFFFF !important; color: #000000 !important; }
+      .no-print { display: none !important; }
+      #print-preview-root { border: none !important; box-shadow: none !important; margin: 0 auto !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden">
+  <!-- Top App Shell Navigation -->
+  <header id="public-header" class="no-print sticky top-0 z-30 border-b backdrop-blur-md" style="border-color: var(--border); background: color-mix(in srgb, var(--bg) 82%, transparent);">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-5 py-3">
+      <div class="flex items-center gap-2.5">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg border" style="border-color: var(--border-hover); background: var(--surface-2); color: var(--ink);"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" aria-hidden="true"><path d="M16 3L28 9.8V22.2L16 29L4 22.2V9.8L16 3Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter"/><path d="M4.6 10.1L16 16.5V28.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/><path d="M16 16.5L22.6 12.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/><path d="M18.4 11.2L24.2 11.6L21.9 17.1L20.5 13.8L18.4 11.2Z" fill="currentColor"/></svg></span>
+        <span class="text-sm font-semibold tracking-tight" style="color: var(--ink);">Avenox OrderFlow</span>
+      </div>
+
+      <div id="nav-public" class="flex items-center gap-3 sm:gap-6">
+        <div class="hidden items-center gap-6 text-xs font-medium md:flex" style="color: var(--muted);">
+          <a href="#lp-features" class="transition hover:opacity-100" style="color: inherit;">Features</a>
+          <a href="#lp-testimonials" class="transition hover:opacity-100" style="color: inherit;">Reviews</a>
+          <a href="#lp-pricing" class="transition hover:opacity-100" style="color: inherit;">Pricing</a>
+          <a href="#lp-faq" class="transition hover:opacity-100" style="color: inherit;">FAQ</a>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-theme-toggle" type="button" aria-label="Toggle theme" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border transition" style="border-color: var(--border); background: var(--surface); color: var(--ink);">
+            <i data-lucide="sun-moon" class="h-4 w-4"></i>
+          </button>
+          <button id="btn-nav-signin" type="button" class="min-h-[36px] rounded-lg px-3 text-xs font-medium transition" style="color: var(--ink);">
+            Sign in
+          </button>
+          <button id="btn-nav-signup" type="button" class="min-h-[36px] rounded-lg px-4 text-xs font-semibold transition" style="background: var(--ink); color: var(--bg);">
+            Start free
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print pointer-events-none fixed bottom-5 right-4 z-50 hidden rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-sm"></div>
+
+  <!-- VIEW 0: SAAS LANDING PAGE (INFINER-INSPIRED MONOCHROME + MOTION) -->
+  <main id="view-landing" class="relative overflow-hidden">
+    <!-- Hero with Animated Radial-Fade Grid -->
+    <section class="relative border-b" style="border-color: var(--border);">
+      <div class="infiner-grid pointer-events-none absolute inset-0"></div>
+      <div class="relative mx-auto max-w-5xl px-5 pb-16 pt-16 text-center sm:pb-24 sm:pt-24">
+        <p class="reveal is-visible font-mono text-xs uppercase tracking-[0.2em]" style="color: var(--muted);">
+          Avenox Studio &middot; Commerce Infrastructure for Bangladesh
+        </p>
+        <h1 class="reveal is-visible mx-auto mt-5 max-w-3xl text-4xl font-bold leading-[1.06] tracking-[-0.035em] sm:text-6xl" style="transition-delay: 60ms; color: var(--ink);">
+          The order &amp; courier engine built for serious F-commerce.
+        </h1>
+        <p class="reveal is-visible mx-auto mt-5 max-w-2xl text-sm leading-relaxed sm:text-base" style="transition-delay: 120ms; color: var(--muted);">
+          ফেসবুক ও হোয়াটসঅ্যাপের সব অর্ডার এক ড্যাশবোর্ডে আনুন — ফেক অর্ডার রিস্ক চেক, bKash অগ্রিম হিসাব, ১ ক্লিকে কুরিয়ার বুকিং, ৮০মিমি থার্মাল স্টিকার ও লাইভ নেট প্রফিট।
+        </p>
+        <div class="reveal is-visible mt-8 flex flex-col justify-center gap-3 sm:flex-row" style="transition-delay: 180ms;">
+          <button id="btn-hero-signup" type="button" class="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg px-6 text-xs font-semibold transition hover:opacity-90" style="background: var(--ink); color: var(--bg);">
+            Start free &mdash; 30 orders/mo
+            <i data-lucide="arrow-right" class="h-4 w-4"></i>
+          </button>
+          <button id="btn-hero-demo" type="button" class="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border px-6 text-xs font-semibold transition" style="border-color: var(--border-hover); background: var(--surface); color: var(--ink);">
+            <i data-lucide="play" class="h-3.5 w-3.5"></i>
+            Launch live admin demo
+          </button>
+        </div>
+
+        <!-- Monochrome Precision Dispatch Console Preview -->
+        <div class="reveal is-visible mx-auto mt-14 max-w-4xl overflow-hidden rounded-xl border text-left shadow-2xl" style="transition-delay: 240ms; border-color: var(--border-hover); background: var(--surface);">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 font-mono text-xs" style="border-color: var(--border); background: var(--surface-2); color: var(--muted);">
+            <span>ORDERFLOW // DISPATCH CONSOLE</span>
+            <div class="flex items-center gap-4">
+              <span>ADVANCE <strong style="color: var(--ink);">৳400</strong></span>
+              <span>LOSS <strong class="text-red-400">-৳130</strong></span>
+              <span>NET <strong class="text-emerald-400">৳14,920</strong></span>
+            </div>
+          </div>
+          <div class="divide-y font-mono text-xs" style="border-color: var(--border);">
+            <div class="grid grid-cols-12 items-center gap-2 px-4 py-3">
+              <div class="col-span-4 sm:col-span-3">
+                <p class="font-semibold" style="color: var(--ink);">AOF-4824</p>
+                <p class="text-xs" style="color: var(--muted);">Avenox Essentials</p>
+              </div>
+              <div class="col-span-5 sm:col-span-5">
+                <p class="font-sans text-xs font-semibold" style="color: var(--ink);">Rashedul Karim</p>
+                <p class="text-xs text-red-400">01799220014 &middot; HIGH RISK (20%)</p>
+              </div>
+              <div class="col-span-3 text-right sm:col-span-2">
+                <p class="font-semibold" style="color: var(--ink);">৳1,580</p>
+                <p class="text-xs" style="color: var(--muted);">Adv ৳0</p>
+              </div>
+              <div class="hidden text-right sm:col-span-2 sm:block">
+                <span class="inline-block rounded border px-2 py-0.5 text-xs" style="border-color: var(--border-hover); color: var(--muted);">HOLD</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2 px-4 py-3" style="background: color-mix(in srgb, var(--surface-2) 55%, transparent);">
+              <div class="col-span-4 sm:col-span-3">
+                <p class="font-semibold" style="color: var(--ink);">AOF-4819</p>
+                <p class="text-xs" style="color: var(--muted);">Dhaka Threads BD</p>
+              </div>
+              <div class="col-span-5 sm:col-span-5">
+                <p class="font-sans text-xs font-semibold" style="color: var(--ink);">Sadia Afrin</p>
+                <p class="text-xs text-emerald-400">01819773310 &middot; LOW RISK (92%)</p>
+              </div>
+              <div class="col-span-3 text-right sm:col-span-2">
+                <p class="font-semibold" style="color: var(--ink);">৳3,130</p>
+                <p class="text-xs text-sky-400">Adv ৳300</p>
+              </div>
+              <div class="hidden text-right sm:col-span-2 sm:block">
+                <span class="inline-block rounded px-2 py-0.5 text-xs font-semibold" style="background: var(--ink); color: var(--bg);">CID 84920314</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Infinite Monochrome Marquee Strip -->
+    <section class="border-b py-6" style="border-color: var(--border); background: var(--surface);">
+      <div class="mx-auto max-w-6xl overflow-hidden px-5" style="-webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);">
+        <div class="marquee-track flex items-center gap-12 font-mono text-xs uppercase tracking-[0.18em]" style="color: var(--muted);">
+          <span>DHAKA LEATHER CO</span>
+          <span>&bull;</span>
+          <span>SYLHET ORGANICS</span>
+          <span>&bull;</span>
+          <span>CHITTAGONG THREADS</span>
+          <span>&bull;</span>
+          <span>UTTARA GADGETS</span>
+          <span>&bull;</span>
+          <span>MIRPUR ATTIRE</span>
+          <span>&bull;</span>
+          <span>RAJSHAHI SILK HOUSE</span>
+          <span>&bull;</span>
+          <span>DHAKA LEATHER CO</span>
+          <span>&bull;</span>
+          <span>SYLHET ORGANICS</span>
+          <span>&bull;</span>
+          <span>CHITTAGONG THREADS</span>
+          <span>&bull;</span>
+          <span>UTTARA GADGETS</span>
+          <span>&bull;</span>
+          <span>MIRPUR ATTIRE</span>
+          <span>&bull;</span>
+          <span>RAJSHAHI SILK HOUSE</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scroll-Triggered Staggered Bento Grid -->
+    <section id="lp-features" class="mx-auto max-w-6xl px-5 py-20">
+      <div class="reveal max-w-xl">
+        <p class="font-mono text-xs uppercase tracking-[0.18em]" style="color: var(--muted);">Architecture</p>
+        <h2 class="mt-2 text-3xl font-bold tracking-[-0.03em] sm:text-4xl" style="color: var(--ink);">Built for speed at 6 PM dispatch rush.</h2>
+      </div>
+      <div class="mt-10 grid gap-4 md:grid-cols-12">
+        <div class="reveal infiner-card rounded-xl p-6 md:col-span-7" style="transition-delay: 0ms;">
+          <p class="font-mono text-xs uppercase tracking-wider" style="color: var(--muted);">01 / SMART INTAKE</p>
+          <h3 class="mt-3 text-lg font-semibold" style="color: var(--ink);">Smart-Paste &amp; Automatic Advance COD</h3>
+          <p class="mt-2 text-sm leading-relaxed" style="color: var(--muted);">Paste messy Bangla or Banglish inbox messages to extract 11-digit BD numbers instantly. Subtract bKash or Nagad advances so the rider collects exact Remaining COD.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span class="rounded border px-2.5 py-1" style="border-color: var(--border); background: var(--surface-2);">GROSS ৳1,580</span>
+            <span style="color: var(--muted);">&minus;</span>
+            <span class="rounded border px-2.5 py-1 text-sky-400" style="border-color: var(--border); background: var(--surface-2);">ADV ৳200</span>
+            <span style="color: var(--muted);">=</span>
+            <span class="rounded px-2.5 py-1 font-bold" style="background: var(--ink); color: var(--bg);">COD ৳1,380</span>
+          </div>
+        </div>
+        <div class="reveal infiner-card rounded-xl p-6 md:col-span-5" style="transition-delay: 90ms;">
+          <p class="font-mono text-xs uppercase tracking-wider" style="color: var(--muted);">02 / RISK SHIELD</p>
+          <h3 class="mt-3 text-lg font-semibold" style="color: var(--ink);">Fake-Order Risk Ratios</h3>
+          <p class="mt-2 text-sm leading-relaxed" style="color: var(--muted);">Spot repeat return numbers beside every phone before packing so you collect delivery fees upfront.</p>
+          <div class="mt-5 flex flex-wrap gap-2 font-mono text-xs">
+            <span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-emerald-400">LOW 92%</span>
+            <span class="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-amber-400">MED 67%</span>
+            <span class="rounded border border-red-500/30 bg-red-500/10 px-2 py-1 text-red-400">HIGH 20%</span>
+          </div>
+        </div>
+        <div class="reveal infiner-card rounded-xl p-6 md:col-span-5" style="transition-delay: 140ms;">
+          <p class="font-mono text-xs uppercase tracking-wider" style="color: var(--muted);">03 / FULFILLMENT</p>
+          <h3 class="mt-3 text-lg font-semibold" style="color: var(--ink);">1-Click Booking &amp; 80mm Barcodes</h3>
+          <p class="mt-2 text-sm leading-relaxed" style="color: var(--muted);">Book straight to your courier merchant API with duplicate-booking protection and print crisp 80mm thermal stickers.</p>
+        </div>
+        <div class="reveal infiner-card rounded-xl p-6 md:col-span-7" style="transition-delay: 200ms;">
+          <p class="font-mono text-xs uppercase tracking-wider" style="color: var(--muted);">04 / RETENTION &amp; PROFIT</p>
+          <h3 class="mt-3 text-lg font-semibold" style="color: var(--ink);">Bangla WhatsApp Tracking &amp; Live Net Profit</h3>
+          <p class="mt-2 text-sm leading-relaxed" style="color: var(--muted);">Send pre-filled Bangla Consignment ID updates in 1 tap and monitor real Net Profit after unit cost and returned delivery losses.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials Wall of Love -->
+    <section id="lp-testimonials" class="border-y py-20" style="border-color: var(--border); background: var(--surface);">
+      <div class="mx-auto max-w-6xl px-5">
+        <div class="reveal text-center">
+          <p class="font-mono text-xs uppercase tracking-[0.18em]" style="color: var(--muted);">Wall of Love</p>
+          <h2 class="mt-2 text-3xl font-bold tracking-[-0.03em]" style="color: var(--ink);">Built with real Dhaka F-commerce founders.</h2>
+        </div>
+        <div class="mt-10 grid gap-4 md:grid-cols-3">
+          <div class="reveal infiner-card rounded-xl p-5" style="transition-delay: 0ms;">
+            <p class="text-xs leading-relaxed" style="color: var(--muted);">&ldquo;Before OrderFlow, we spent two hours every night copying Messenger addresses into the courier portal. Now 60 orders take 10 minutes.&rdquo;</p>
+            <p class="mt-4 text-xs font-semibold" style="color: var(--ink);">Tanvir Ahmed</p>
+            <p class="text-xs" style="color: var(--muted);">Founder, Uttara Leather Goods</p>
+          </div>
+          <div class="reveal infiner-card rounded-xl p-5" style="transition-delay: 80ms;">
+            <p class="text-xs leading-relaxed" style="color: var(--muted);">&ldquo;The advance deduction and high-risk badge alone saved us over ৳8,000 in fake return charges in our very first month.&rdquo;</p>
+            <p class="mt-4 text-xs font-semibold" style="color: var(--ink);">Farhana Akter</p>
+            <p class="text-xs" style="color: var(--muted);">Owner, Dhaka Threads BD</p>
+          </div>
+          <div class="reveal infiner-card rounded-xl p-5" style="transition-delay: 160ms;">
+            <p class="text-xs leading-relaxed" style="color: var(--muted);">&ldquo;1-click Bangla WhatsApp tracking cut our &lsquo;customer didn&apos;t pick up phone&rsquo; returns almost in half.&rdquo;</p>
+            <p class="mt-4 text-xs font-semibold" style="color: var(--ink);">Mahmudul Hasan</p>
+            <p class="text-xs" style="color: var(--muted);">Operations Lead, Sylhet Organics</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Cards -->
+    <section id="lp-pricing" class="mx-auto max-w-5xl px-5 py-20">
+      <div class="reveal text-center">
+        <p class="font-mono text-xs uppercase tracking-[0.18em]" style="color: var(--muted);">Pricing</p>
+        <h2 class="mt-2 text-3xl font-bold tracking-[-0.03em]" style="color: var(--ink);">Start free. Unlock unlimited at 30 orders.</h2>
+      </div>
+      <div class="mt-10 grid gap-5 md:grid-cols-2">
+        <div class="reveal infiner-card flex flex-col justify-between rounded-xl p-7">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-wider" style="color: var(--muted);">Starter</p>
+            <p class="tabular-nums mt-3 text-4xl font-bold" style="color: var(--ink);">৳0 <span class="text-xs font-normal" style="color: var(--muted);">/ month</span></p>
+            <p class="mt-3 text-xs leading-relaxed" style="color: var(--muted);">Up to 30 orders/month, 1-click courier booking, 80mm thermal stickers, Bangla WhatsApp, and live net profit.</p>
+          </div>
+          <button id="btn-plan-free" type="button" class="mt-7 min-h-[44px] w-full rounded-lg border text-xs font-semibold transition" style="border-color: var(--border-hover); color: var(--ink);">
+            Create free account
+          </button>
+        </div>
+        <div class="reveal infiner-card flex flex-col justify-between rounded-xl p-7" style="border-color: var(--border-hover); background: var(--surface-2);">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-wider text-emerald-400">Growth Shop</p>
+            <p class="tabular-nums mt-3 text-4xl font-bold" style="color: var(--ink);">৳499 <span class="text-xs font-normal" style="color: var(--muted);">/ month via bKash / Nagad</span></p>
+            <p class="mt-3 text-xs leading-relaxed" style="color: var(--muted);">Unlimited monthly orders, multiple business/page names, webhook status sync, and promo code instant activation.</p>
+          </div>
+          <button id="btn-plan-pro" type="button" class="mt-7 min-h-[44px] w-full rounded-lg text-xs font-semibold transition hover:opacity-90" style="background: var(--ink); color: var(--bg);">
+            Start free, upgrade at 30 orders
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Accordion -->
+    <section id="lp-faq" class="border-t py-16" style="border-color: var(--border); background: var(--surface);">
+      <div class="mx-auto max-w-3xl px-5">
+        <h2 class="reveal text-center text-2xl font-bold tracking-tight" style="color: var(--ink);">Frequently asked questions</h2>
+        <div class="mt-8 space-y-2.5">
+          <details class="infiner-card rounded-xl p-4" open>
+            <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold" style="color: var(--ink);">
+              How does the 30-order limit and promo code work?
+              <span class="font-mono text-xs" style="color: var(--muted);">+</span>
+            </summary>
+            <p class="mt-2 text-xs leading-relaxed" style="color: var(--muted);">Every new shop starts free with 30 orders/month. When you hit 30 orders, a subscribe popup appears where you can activate via bKash/Nagad or enter a promo code to unlock unlimited orders instantly.</p>
+          </details>
+          <details class="infiner-card rounded-xl p-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold" style="color: var(--ink);">
+              Are my courier API keys and customer lists private?
+              <span class="font-mono text-xs" style="color: var(--muted);">+</span>
+            </summary>
+            <p class="mt-2 text-xs leading-relaxed" style="color: var(--muted);">Yes. Every account is isolated via PostgreSQL Row Level Security and courier API keys stay strictly on the server.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <footer class="border-t py-8" style="border-color: var(--border);">
+      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 font-mono text-xs sm:flex-row" style="color: var(--muted);">
+        <span>AVENOX ORDERFLOW &middot; BUILT BY AVENOX STUDIO</span>
+        <span>DHAKA, BANGLADESH</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- VIEW 0.5: SIGN IN / SIGN UP -->
+  <main id="view-auth" class="hidden mx-auto max-w-md px-4 py-12">
+    <div class="rounded-xl border p-6 shadow-lg" style="border-color: var(--border-hover); background: var(--surface); color: var(--ink);">
+      <div class="grid grid-cols-2 gap-1 rounded-lg p-1" style="background: var(--surface-2);">
+        <button id="auth-tab-signin" type="button" class="min-h-[38px] rounded-md text-xs font-semibold transition">Sign In</button>
+        <button id="auth-tab-signup" type="button" class="min-h-[38px] rounded-md text-xs font-semibold transition">Create Account</button>
+      </div>
+      <h2 id="auth-heading" class="mt-5 text-lg font-bold" style="color: var(--ink);">Sign in to Avenox OrderFlow</h2>
+      <p id="auth-sub" class="mt-1 text-xs" style="color: var(--muted);">Access your private seller dashboard and courier dispatch.</p>
+      <form id="auth-form" class="mt-4 space-y-3.5">
+        <div id="auth-shop-wrap" class="hidden">
+          <label for="auth-shop" class="mb-1 block text-xs font-semibold" style="color: var(--ink);">Business / Facebook Page Name</label>
+          <input id="auth-shop" type="text" placeholder="e.g. Dhaka Leather House" class="min-h-[44px] w-full rounded-lg border px-3 text-sm outline-none focus:border-emerald-500" style="border-color: var(--border-hover); background: var(--surface-2); color: var(--ink);" />
+        </div>
+        <div>
+          <label for="auth-email" class="mb-1 block text-xs font-semibold" style="color: var(--ink);">Email</label>
+          <input id="auth-email" required type="email" placeholder="owner@yourshop.com" class="min-h-[44px] w-full rounded-lg border px-3 text-sm outline-none focus:border-emerald-500" style="border-color: var(--border-hover); background: var(--surface-2); color: var(--ink);" />
+        </div>
+        <div>
+          <label for="auth-pass" class="mb-1 block text-xs font-semibold" style="color: var(--ink);">Password</label>
+          <input id="auth-pass" required type="password" minlength="6" placeholder="Minimum 6 characters" class="min-h-[44px] w-full rounded-lg border px-3 text-sm outline-none focus:border-emerald-500" style="border-color: var(--border-hover); background: var(--surface-2); color: var(--ink);" />
+        </div>
+        <button id="auth-submit-btn" type="submit" class="min-h-[44px] w-full rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700">
+          Sign In to Dashboard
+        </button>
+      </form>
+      <button id="btn-auth-back" type="button" class="mt-3.5 w-full text-center text-xs font-medium hover:underline" style="color: var(--muted);">
+        Back to Home
+      </button>
+    </div>
+  </main>
+
+  <!-- APP SHELL: CMSFULLFORM-INSPIRED MODULAR ADMIN DASHBOARD -->
+  <div id="app-shell" class="hidden min-h-screen w-full" style="background: var(--bg); color: var(--ink);">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="no-print fixed inset-0 z-40 hidden bg-black/50 md:hidden"></div>
+
+    <!-- Left Modular Sidebar -->
+    <aside id="app-sidebar" class="no-print fixed inset-y-0 left-0 z-50 flex w-56 shrink-0 -translate-x-full flex-col justify-between border-r transition-transform duration-200 md:static md:translate-x-0 xl:w-64" style="border-color: var(--border); background: var(--surface);">
+      <div>
+        <div class="flex h-14 items-center justify-between border-b px-4" style="border-color: var(--border);">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg border" style="border-color: var(--border-hover); background: var(--surface-2); color: var(--ink);"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" aria-hidden="true"><path d="M16 3L28 9.8V22.2L16 29L4 22.2V9.8L16 3Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter"/><path d="M4.6 10.1L16 16.5V28.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/><path d="M16 16.5L22.6 12.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/><path d="M18.4 11.2L24.2 11.6L21.9 17.1L20.5 13.8L18.4 11.2Z" fill="currentColor"/></svg></span>
+            <div>
+              <p class="text-xs font-bold leading-tight" style="color: var(--ink);">Avenox OrderFlow</p>
+              <p class="font-mono text-xs" style="color: var(--muted);">ADMIN CONSOLE</p>
+            </div>
+          </div>
+          <button id="btn-close-sidebar" type="button" aria-label="Close menu" class="rounded-md p-1.5 md:hidden" style="color: var(--muted);">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+        <div class="space-y-5 p-3">
+          <div>
+            <p class="px-2.5 font-mono text-xs font-semibold uppercase tracking-widest" style="color: var(--muted);">Operations</p>
+            <nav class="mt-2 space-y-1" aria-label="Dashboard navigation">
+              <button id="tab-admin" type="button" class="flex min-h-[40px] w-full items-center justify-between rounded-lg px-2.5 text-xs font-semibold transition">
+                <span class="flex items-center gap-2.5"><i data-lucide="layout-dashboard" class="h-4 w-4"></i> Orders &amp; Dispatch</span>
+                <span id="nav-order-count" class="tabular-nums rounded px-1.5 py-0.5 font-mono text-xs" style="background: var(--surface-2); color: var(--ink);">5</span>
+              </button>
+              <button id="tab-print" type="button" class="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-semibold transition">
+                <i data-lucide="printer" class="h-4 w-4"></i> Label Print (80mm / A4)
+              </button>
+              <button id="btn-sidebar-add" type="button" class="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition hover:opacity-80" style="color: var(--muted);">
+                <i data-lucide="plus-circle" class="h-4 w-4"></i> Quick Inbox Order
+              </button>
+            </nav>
+          </div>
+
+          <div>
+            <p class="px-2.5 font-mono text-xs font-semibold uppercase tracking-widest" style="color: var(--muted);">Workspace</p>
+            <div class="mt-2 space-y-1">
+              <button id="btn-app-theme" type="button" class="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition" style="color: var(--muted);">
+                <i data-lucide="sun-moon" class="h-4 w-4"></i> Switch Dark / Light
+              </button>
+              <button id="btn-signout" type="button" class="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition" style="color: var(--muted);">
+                <i data-lucide="log-out" class="h-4 w-4"></i> Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Plan Quota Card -->
+      <div class="border-t p-3" style="border-color: var(--border);">
+        <button id="btn-plan-badge" type="button" class="w-full rounded-xl border p-3 text-left transition" style="border-color: var(--border); background: var(--surface-2);">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-semibold uppercase" style="color: var(--muted);">Plan Usage</span>
+            <span class="text-xs font-semibold text-emerald-400">Upgrade</span>
+          </div>
+          <p id="plan-badge-text" class="tabular-nums mt-1 text-xs font-bold" style="color: var(--ink);">Starter: 5 / 30 orders</p>
+          <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full" style="background: var(--border);">
+            <div id="plan-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all" style="width: 17%;"></div>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <!-- Modular Top Workspace Header -->
+      <header class="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b px-4 sm:px-6" style="border-color: var(--border); background: var(--surface);">
+        <div class="flex items-center gap-2.5">
+          <button id="btn-open-sidebar" type="button" aria-label="Open menu" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border md:hidden" style="border-color: var(--border); color: var(--ink);">
+            <i data-lucide="menu" class="h-4 w-4"></i>
+          </button>
+          <div class="flex items-center gap-1.5 text-xs">
+            <span style="color: var(--muted);">Dashboard</span>
+            <span style="color: var(--muted);">/</span>
+            <span id="app-breadcrumb" class="font-semibold" style="color: var(--ink);">Orders &amp; Dispatch</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-open-inbox" type="button" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition hover:opacity-90" style="background: var(--ink); color: var(--bg);">
+            <i data-lucide="plus" class="h-3.5 w-3.5"></i> Add Inbox Order
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: SELLER ADMIN DASHBOARD -->
+      <main id="view-admin" class="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+        <!-- 4 Modular KPI Stat Cards -->
+        <section class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          <div class="rounded-xl border p-4" style="border-color: var(--border); background: var(--surface);">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-medium" style="color: var(--muted);">Total Orders</p>
+              <i data-lucide="package" class="h-4 w-4" style="color: var(--muted);"></i>
+            </div>
+            <p id="kpi-total" class="font-display tabular-nums mt-2 text-2xl font-bold" style="color: var(--ink);">0</p>
+            <p class="mt-1 text-xs" style="color: var(--muted);">Active queue</p>
+          </div>
+          <div class="rounded-xl border p-4" style="border-color: var(--border); background: var(--surface);">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-medium" style="color: var(--muted);">High-Risk Flagged</p>
+              <i data-lucide="shield-alert" class="h-4 w-4 text-red-400"></i>
+            </div>
+            <p id="kpi-risk" class="font-display tabular-nums mt-2 text-2xl font-bold text-red-400">0</p>
+            <p class="mt-1 text-xs" style="color: var(--muted);">Ask advance first</p>
+          </div>
+          <div class="rounded-xl border p-4" style="border-color: var(--border); background: var(--surface);">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-medium" style="color: var(--muted);">Advance Collected</p>
+              <i data-lucide="wallet" class="h-4 w-4 text-sky-400"></i>
+            </div>
+            <p id="kpi-advance" class="font-display tabular-nums mt-2 text-2xl font-bold text-sky-400">৳0</p>
+            <p class="mt-1 text-xs" style="color: var(--muted);">bKash / Nagad</p>
+          </div>
+          <div class="rounded-xl border p-4" style="border-color: var(--border); background: var(--surface);">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-medium" style="color: var(--muted);">Remaining COD</p>
+              <i data-lucide="banknote" class="h-4 w-4 text-emerald-400"></i>
+            </div>
+            <p id="kpi-cod" class="font-display tabular-nums mt-2 text-2xl font-bold" style="color: var(--ink);">৳0</p>
+            <p class="mt-1 text-xs" style="color: var(--muted);">To collect on delivery</p>
+          </div>
+        </section>
+
+        <!-- Net Profit & Return-Loss Summary Panel -->
+        <section class="rounded-xl border p-4 sm:p-5" style="border-color: var(--border); background: var(--surface);">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
+            <p class="font-mono text-xs font-semibold uppercase tracking-wider" style="color: var(--muted);">Net Profit &amp; Return-Loss Ledger</p>
+            <p class="text-xs" style="color: var(--muted);">Delivered Revenue &minus; Product Cost &minus; Returned Delivery Loss</p>
+          </div>
+          <div class="grid grid-cols-2 gap-4 border-t pt-3.5 lg:grid-cols-4" style="border-color: var(--border);">
+            <div>
+              <p class="text-xs" style="color: var(--muted);">Delivered Revenue</p>
+              <p id="profit-rev" class="tabular-nums mt-0.5 text-lg font-bold" style="color: var(--ink);">৳0</p>
+            </div>
+            <div>
+              <p class="text-xs" style="color: var(--muted);">Product Cost (COGS)</p>
+              <p id="profit-cogs" class="tabular-nums mt-0.5 text-lg font-bold" style="color: var(--muted);">-৳0</p>
+            </div>
+            <div>
+              <p class="text-xs" style="color: var(--muted);">Return Delivery Loss</p>
+              <p id="profit-loss" class="tabular-nums mt-0.5 text-lg font-bold text-red-400">-৳0</p>
+            </div>
+            <div class="rounded-lg border px-3 py-2" style="border-color: var(--border); background: var(--surface-2);">
+              <p class="text-xs font-medium" style="color: var(--muted);">Estimated Net Profit</p>
+              <p id="profit-net" class="tabular-nums mt-0.5 text-xl font-bold text-emerald-400">৳0</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive Analytics Row (7-Day Revenue & Order Status Breakdown) -->
+        <section class="grid gap-4 lg:grid-cols-12">
+          <div class="rounded-xl border p-4 sm:p-5 lg:col-span-8" style="border-color: var(--border); background: var(--surface);">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold" style="color: var(--ink);">7-Day COD &amp; Net Profit Trend</p>
+                <p class="text-xs" style="color: var(--muted);">Daily booked COD volume vs. estimated net profit (৳)</p>
+              </div>
+              <span class="rounded-md border px-2 py-0.5 font-mono text-xs font-semibold text-emerald-400" style="border-color: var(--border); background: var(--surface-2);">Live Metrics</span>
+            </div>
+            <div class="relative h-56 w-full">
+              <canvas id="chart-revenue"></canvas>
+            </div>
+          </div>
+          <div class="rounded-xl border p-4 sm:p-5 lg:col-span-4" style="border-color: var(--border); background: var(--surface);">
+            <div class="mb-3">
+              <p class="text-xs font-bold" style="color: var(--ink);">Order Status Split</p>
+              <p class="text-xs" style="color: var(--muted);">Live distribution across your queue</p>
+            </div>
+            <div class="relative h-56 w-full">
+              <canvas id="chart-status"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Modular Data Table Container -->
+        <section class="overflow-hidden rounded-xl border" style="border-color: var(--border); background: var(--surface);">
+          <div class="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between" style="border-color: var(--border);">
+            <div id="status-filter-bar" class="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5"></div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style="color: var(--muted);"></i>
+              <input id="admin-search" type="text" placeholder="Search shop, product, phone..." class="min-h-[38px] w-full rounded-lg border pl-9 pr-3 text-xs outline-none" style="border-color: var(--border); background: var(--surface-2); color: var(--ink);" />
+            </div>
+          </div>
+
+          <!-- Mobile Order Cards (<768px) -->
+          <div id="admin-mobile-list" class="space-y-3 p-4 md:hidden"></div>
+
+          <!-- Desktop Order Table (>=768px) -->
+          <div class="hidden overflow-x-auto md:block">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b text-xs uppercase tracking-wider" style="border-color: var(--border); background: var(--surface-2); color: var(--muted);">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Invoice &amp; Product</th>
+                  <th class="px-4 py-3 font-semibold">Customer &amp; Risk</th>
+                  <th class="px-4 py-3 font-semibold">Advance / COD</th>
+                  <th class="px-4 py-3 font-semibold">Status</th>
+                  <th class="px-4 py-3 font-semibold">Courier</th>
+                  <th class="px-4 py-3 text-right font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-table-body" class="divide-y" style="border-color: var(--border);"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- VIEW 2: 80MM THERMAL LABEL & A4 INVOICE PRINT -->
+      <main id="view-print" class="hidden mx-auto w-full max-w-4xl p-4 sm:p-6">
+        <div class="no-print mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5" style="border-color: var(--border); background: var(--surface);">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="print-order-select" class="text-xs font-semibold" style="color: var(--ink);">Select Order:</label>
+            <select id="print-order-select" class="min-h-[38px] rounded-lg border px-2.5 text-xs font-medium" style="border-color: var(--border); background: var(--surface-2); color: var(--ink);"></select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-mode-thermal" type="button" class="min-h-[38px] rounded-lg px-3 text-xs font-semibold" style="background: var(--ink); color: var(--bg);">80mm Thermal</button>
+            <button id="btn-mode-a4" type="button" class="min-h-[38px] rounded-lg border px-3 text-xs font-semibold" style="border-color: var(--border); color: var(--ink);">A4 Invoice</button>
+            <button id="btn-trigger-print" type="button" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700">
+              <i data-lucide="printer" class="h-3.5 w-3.5"></i> Print Now
+            </button>
+          </div>
+        </div>
+
+        <div id="print-preview-root" class="mx-auto border-2 border-black bg-white p-4 text-black"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Inbox Order Modal (Theme-aware Dark/Light) -->
+  <div id="inbox-modal" class="no-print fixed inset-0 z-40 hidden items-center justify-center overflow-y-auto bg-black/65 p-4 backdrop-blur-sm">
+    <div class="my-auto w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-[var(--ink)] shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-[var(--ink)]">Add Inbox Order</h2>
+        <button id="btn-close-inbox" type="button" class="rounded-md p-1 text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <form id="inbox-order-form" class="mt-3 space-y-2.5">
+        <div>
+          <label for="in-business" class="mb-1 block text-xs font-semibold text-[var(--ink)]">Business / Page Name</label>
+          <input id="in-business" required type="text" placeholder="e.g. Dhaka Leather House" value="Avenox Essentials" class="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-medium text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label for="in-product-name" class="mb-1 block text-xs font-medium text-[var(--ink)]">Product Name</label>
+          <input id="in-product-name" required type="text" placeholder="e.g. Leather Bifold Wallet" value="Leather Bifold Wallet" class="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="in-price" class="mb-1 block text-xs font-medium text-[var(--muted)]">Sell Price (৳)</label>
+            <input id="in-price" type="number" min="0" value="890" class="tabular-nums min-h-[38px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 text-xs font-semibold text-[var(--ink)] outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="in-cost" class="mb-1 block text-xs font-medium text-[var(--muted)]">Unit Cost (৳)</label>
+            <input id="in-cost" type="number" min="0" value="420" class="tabular-nums min-h-[38px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 text-xs text-[var(--ink)] outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="in-qty" class="mb-1 block text-xs font-medium text-[var(--muted)]">Qty</label>
+            <input id="in-qty" type="number" min="1" max="20" value="1" class="tabular-nums min-h-[38px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 text-xs font-semibold text-[var(--ink)] outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="in-paste" class="mb-1 block text-xs font-medium text-[var(--muted)]">Smart Paste (Auto-extracts 11-digit BD phone)</label>
+          <textarea id="in-paste" rows="2" placeholder="Paste Messenger/WhatsApp message..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <input id="in-name" required type="text" placeholder="Customer Full Name" class="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
+          <input id="in-phone" required type="tel" placeholder="017XXXXXXXX" class="tabular-nums min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
+        </div>
+        <textarea id="in-address" required rows="2" placeholder="Full Delivery Address" class="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500"></textarea>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="in-zone" class="mb-1 block text-xs font-medium text-[var(--muted)]">Delivery Zone</label>
+            <select id="in-zone" class="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2 text-xs font-medium text-[var(--ink)] outline-none focus:border-emerald-500">
+              <option value="inside_dhaka">Inside Dhaka (৳70)</option>
+              <option value="outside_dhaka">Outside Dhaka (৳130)</option>
+            </select>
+          </div>
+          <div>
+            <label for="in-advance" class="mb-1 block text-xs font-medium text-[var(--muted)]">Advance Paid (৳)</label>
+            <input id="in-advance" type="number" min="0" value="0" class="tabular-nums min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 text-xs font-semibold text-[var(--ink)] outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs">
+          <div class="flex justify-between text-[var(--muted)]">
+            <span>Gross Total (Product + Delivery)</span>
+            <span id="modal-gross" class="tabular-nums font-semibold text-[var(--ink)]">৳960</span>
+          </div>
+          <div class="mt-0.5 flex justify-between text-sky-500">
+            <span>Advance Paid</span>
+            <span id="modal-adv" class="tabular-nums font-semibold">-৳0</span>
+          </div>
+          <div class="mt-1.5 flex justify-between border-t border-[var(--border)] pt-1.5 text-sm font-bold text-[var(--ink)]">
+            <span>Remaining COD</span>
+            <span id="modal-cod" class="tabular-nums text-emerald-500">৳960</span>
+          </div>
+        </div>
+        <button type="submit" class="min-h-[44px] w-full rounded-lg bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-500">
+          Save Inbox Order
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 1-Click Bangla WhatsApp Tracking Modal (Theme-aware Dark/Light) -->
+  <div id="wa-modal" class="no-print fixed inset-0 z-40 hidden items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-[var(--ink)] shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-[var(--ink)]">Bangla WhatsApp Message</h2>
+        <button id="btn-close-wa" type="button" class="rounded-md p-1 text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <p id="wa-recipient-meta" class="mt-1 text-xs text-[var(--muted)]"></p>
+      <textarea id="wa-message-box" rows="5" class="mt-3 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs leading-relaxed text-[var(--ink)] outline-none focus:border-emerald-500"></textarea>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button id="btn-copy-wa" type="button" class="min-h-[42px] rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-xs font-semibold text-[var(--ink)] transition hover:opacity-80">
+          Copy Message
+        </button>
+        <a id="btn-open-wa-link" href="#" target="_blank" rel="noreferrer" class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-xs font-semibold text-white transition hover:bg-emerald-500">
+          <i data-lucide="message-circle" class="h-4 w-4"></i> Open WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 30-Order Limit / Subscribe Modal (Theme-aware Dark/Light) -->
+  <div id="subscribe-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--ink)] shadow-2xl">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="inline-flex rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-500">30-Order Free Limit</span>
+          <h2 class="mt-2 text-lg font-bold text-[var(--ink)]">Upgrade to Growth Plan</h2>
+          <p class="mt-1 text-xs text-[var(--muted)]">You&apos;ve reached the 30-order monthly limit on Starter. Subscribe for unlimited orders, or enter a promo code below.</p>
+        </div>
+        <button id="btn-close-subscribe" type="button" class="rounded-md p-1 text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <div class="flex items-baseline justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-500">Growth Shop</span>
+          <span class="tabular-nums text-xl font-bold text-[var(--ink)]">৳499 <span class="text-xs font-normal text-[var(--muted)]">/ month</span></span>
+        </div>
+        <p class="mt-1.5 text-xs text-[var(--ink)]">Send ৳499 via bKash / Nagad to <span class="tabular-nums font-semibold">01700-000000</span> and WhatsApp your email for instant activation.</p>
+      </div>
+
+      <form id="promo-unlock-form" class="mt-4 space-y-2.5 border-t border-[var(--border)] pt-4">
+        <label for="sub-promo-input" class="block text-xs font-semibold text-[var(--ink)]">Have a Promo Code?</label>
+        <div id="sub-promo-error" class="hidden rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs font-medium text-red-500"></div>
+        <div class="flex gap-2">
+          <input id="sub-promo-input" type="text" placeholder="Enter promo code" class="min-h-[42px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 font-mono text-xs uppercase text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
+          <button type="submit" class="min-h-[42px] rounded-lg bg-[var(--ink)] px-4 text-xs font-semibold text-[var(--bg)] transition hover:opacity-90">
+            Apply Code
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const FEES = { inside_dhaka: 70, outside_dhaka: 130 };
+    const BD_PHONE_RE = /^01[3-9]\d{8}$/;
+
+    const DEFAULT_ORDERS = [
+      {
+        id: "ord-1",
+        invoice_no: "AOF-20261129-4824",
+        business_name: "Avenox Essentials",
+        product_name: "Wireless Earbuds Pro",
+        variant: "Matte Black",
+        quantity: 1,
+        unit_price: 1450,
+        unit_cost: 780,
+        delivery_zone: "outside_dhaka",
+        delivery_fee: 130,
+        gross_total: 1580,
+        advance_paid: 0,
+        cod_amount: 1580,
+        recipient_name: "Rashedul Karim",
+        recipient_phone: "01799220014",
+        recipient_address: "Zindabazar Point, Sylhet Sadar, Sylhet",
+        risk_level: "high",
+        risk_ratio: "20% (1/5)",
+        status: "pending",
+        consignment_id: null,
+        tracking_code: null,
+        courier_status: null,
+        created_at: "2026-11-29"
+      },
+      {
+        id: "ord-2",
+        invoice_no: "AOF-20261129-4821",
+        business_name: "Avenox Essentials",
+        product_name: "Leather Bifold Wallet",
+        variant: "Dark Brown",
+        quantity: 1,
+        unit_price: 890,
+        unit_cost: 420,
+        delivery_zone: "inside_dhaka",
+        delivery_fee: 70,
+        gross_total: 960,
+        advance_paid: 100,
+        cod_amount: 860,
+        recipient_name: "Naimur Rahman",
+        recipient_phone: "01715442291",
+        recipient_address: "House 14, Road 7, Sector 4, Uttara, Dhaka",
+        risk_level: "low",
+        risk_ratio: "92% (11/12)",
+        status: "pending",
+        consignment_id: null,
+        tracking_code: null,
+        courier_status: null,
+        created_at: "2026-11-29"
+      },
+      {
+        id: "ord-3",
+        invoice_no: "AOF-20261129-4819",
+        business_name: "Dhaka Threads BD",
+        product_name: "Premium Cotton Panjabi",
+        variant: "L - Navy",
+        quantity: 2,
+        unit_price: 1650,
+        unit_cost: 850,
+        delivery_zone: "outside_dhaka",
+        delivery_fee: 130,
+        gross_total: 3430,
+        advance_paid: 300,
+        cod_amount: 3130,
+        recipient_name: "Sadia Afrin",
+        recipient_phone: "01819773310",
+        recipient_address: "Agrabad Commercial Area, Block C, Chattogram",
+        risk_level: "medium",
+        risk_ratio: "67% (4/6)",
+        status: "booked",
+        consignment_id: "84920314",
+        tracking_code: "CR-DEMO-920314",
+        courier_status: "in_review",
+        created_at: "2026-11-29"
+      },
+      {
+        id: "ord-4",
+        invoice_no: "AOF-20261129-4805",
+        business_name: "Avenox Essentials",
+        product_name: "Organic Honey Combo",
+        variant: "Sundarban 1kg",
+        quantity: 2,
+        unit_price: 1150,
+        unit_cost: 620,
+        delivery_zone: "inside_dhaka",
+        delivery_fee: 70,
+        gross_total: 2370,
+        advance_paid: 0,
+        cod_amount: 2370,
+        recipient_name: "Kamrul Hasan",
+        recipient_phone: "01911650922",
+        recipient_address: "Flat 5B, Dhanmondi 27, Dhaka",
+        risk_level: "low",
+        risk_ratio: "100% (8/8)",
+        status: "delivered",
+        consignment_id: "84918820",
+        tracking_code: "CR-DEMO-918820",
+        courier_status: "delivered",
+        created_at: "2026-11-29"
+      },
+      {
+        id: "ord-5",
+        invoice_no: "AOF-20261129-4798",
+        business_name: "Avenox Essentials",
+        product_name: "Leather Bifold Wallet",
+        variant: "Jet Black",
+        quantity: 1,
+        unit_price: 890,
+        unit_cost: 420,
+        delivery_zone: "outside_dhaka",
+        delivery_fee: 130,
+        gross_total: 1020,
+        advance_paid: 0,
+        cod_amount: 1020,
+        recipient_name: "Sabbir Hossain",
+        recipient_phone: "01677112200",
+        recipient_address: "Station Road, Bogura Sadar",
+        risk_level: "high",
+        risk_ratio: "17% (1/6)",
+        status: "cancelled",
+        consignment_id: "84915410",
+        tracking_code: "CR-DEMO-915410",
+        courier_status: "cancelled",
+        created_at: "2026-11-29"
+      }
+    ];
+
+    const state = {
+      tab: "landing",
+      authMode: "signin",
+      signedIn: false,
+      plan: loadPlan(),
+      filter: "all",
+      search: "",
+      printMode: "thermal",
+      selectedPrintId: "ord-3",
+      activeWaPhone: "",
+      lastBusiness: loadLastBusiness(),
+      orders: loadOrders()
+    };
+
+    function loadPlan() {
+      try { return localStorage.getItem("avenox_plan_v1") || "starter"; } catch (e) { return "starter"; }
+    }
+    function savePlan(p) {
+      state.plan = p;
+      try { localStorage.setItem("avenox_plan_v1", p); } catch (e) {}
+    }
+    function loadLastBusiness() {
+      try { return localStorage.getItem("avenox_last_business_v1") || "Avenox Essentials"; }
+      catch (e) { return "Avenox Essentials"; }
+    }
+    function saveLastBusiness(name) {
+      state.lastBusiness = name;
+      try { localStorage.setItem("avenox_last_business_v1", name); } catch (e) {}
+    }
+    function loadOrders() {
+      try {
+        const saved = localStorage.getItem("avenox_orderflow_demo_v4");
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return DEFAULT_ORDERS.map((o) => ({ ...o }));
+    }
+    function saveOrders() {
+      try { localStorage.setItem("avenox_orderflow_demo_v4", JSON.stringify(state.orders)); } catch (e) {}
+    }
+
+    function normalizeBdPhone(raw) {
+      const digits = String(raw || "").replace(/[^\d]/g, "");
+      return digits.length === 13 && digits.startsWith("8801") ? digits.slice(2) : digits;
+    }
+    function extractBdPhone(text) {
+      const m = String(text || "").replace(/[-\s]/g, "").match(/(?:\+?88)?(01[3-9]\d{8})/);
+      return m ? m[1] : null;
+    }
+    function formatBdt(n) {
+      const val = Math.round(Number(n) || 0);
+      return (val < 0 ? "-৳" : "৳") + Math.abs(val).toLocaleString("en-IN");
+    }
+    function genInvoice() {
+      return "AOF-20261129-" + Math.floor(1000 + Math.random() * 8999);
+    }
+    function computeRiskForPhone(phone) {
+      const lastDigit = Number(phone.slice(-1)) || 0;
+      if (lastDigit <= 1) return { risk_level: "high", risk_ratio: "25% (1/4)" };
+      if (lastDigit <= 3) return { risk_level: "medium", risk_ratio: "67% (4/6)" };
+      return { risk_level: "low", risk_ratio: "90% (9/10)" };
+    }
+
+    function buildBanglaWhatsAppText(order) {
+      const itemText = `${order.product_name} x${order.quantity}`;
+      if (order.consignment_id) {
+        return `আসসালামু আলাইকুম ${order.recipient_name},\nআপনার অর্ডার (${order.invoice_no} — ${itemText}) কুরিয়ারে বুক করা হয়েছে।\nConsignment ID: ${order.consignment_id}\nবাকি COD: ${formatBdt(order.cod_amount)} (অগ্রিম: ${formatBdt(order.advance_paid || 0)})\nপার্সেলটি রিসিভ করার জন্য ফোন খোলা রাখুন। ধন্যবাদ!\n— ${order.business_name || "Avenox Essentials"}`;
+      }
+      return `আসসালামু আলাইকুম ${order.recipient_name},\nআপনার অর্ডার (${order.invoice_no} — ${itemText}) কনফার্মেশনের জন্য মেসেজ দিলাম।\nঠিকানা: ${order.recipient_address}\nবাকি COD: ${formatBdt(order.cod_amount)}\nঅর্ডারটি কি কুরিয়ারে পাঠিয়ে দেবো?\n— ${order.business_name || "Avenox Essentials"}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function generateBarcodeSvg(code) {
+      const text = String(code || "AOF-0000");
+      let bars = "";
+      let x = 8;
+      for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        for (let b = 0; b < 5; b++) {
+          const w = ((c >> b) & 1) ? 2.4 : 1.2;
+          if (b % 2 === 0) bars += `<rect x="${x.toFixed(1)}" y="4" width="${w}" height="38" fill="#000000"/>`;
+          x += w + 1.1;
+        }
+      }
+      const totalW = Math.max(180, Math.ceil(x + 8));
+      return `<svg viewBox="0 0 ${totalW} 58" class="mx-auto h-14 max-w-full" xmlns="http://www.w3.org/2000/svg">${bars}<text x="${totalW / 2}" y="54" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#000000">${text}</text></svg>`;
+    }
+
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isUp = mode === "signup";
+      document.getElementById("auth-shop-wrap").classList.toggle("hidden", !isUp);
+      document.getElementById("auth-heading").textContent = isUp ? "Create your free seller account" : "Sign in to Avenox OrderFlow";
+      document.getElementById("auth-submit-btn").textContent = isUp ? "Create Account & Open Dashboard" : "Sign In to Dashboard";
+      const si = document.getElementById("auth-tab-signin");
+      const su = document.getElementById("auth-tab-signup");
+      si.style.background = !isUp ? "var(--ink)" : "transparent";
+      si.style.color = !isUp ? "var(--bg)" : "var(--muted)";
+      su.style.background = isUp ? "var(--ink)" : "transparent";
+      su.style.color = isUp ? "var(--bg)" : "var(--muted)";
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      ["landing", "auth", "admin", "print"].forEach((t) => {
+        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+      });
+      const inApp = tab === "admin" || tab === "print";
+      document.getElementById("public-header").classList.toggle("hidden", inApp);
+      document.getElementById("app-shell").classList.toggle("hidden", !inApp);
+      document.getElementById("app-shell").classList.toggle("flex", inApp);
+      document.getElementById("app-breadcrumb").textContent = tab === "print" ? "Thermal & A4 Labels" : "Orders & Dispatch";
+      ["admin", "print"].forEach((t) => {
+        const btn = document.getElementById("tab-" + t);
+        if (btn) {
+          btn.style.background = t === tab ? "var(--surface-2)" : "transparent";
+          btn.style.color = t === tab ? "var(--ink)" : "var(--muted)";
+        }
+      });
+      if (tab === "admin") renderAdmin();
+      if (tab === "print") renderPrint();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    const STATUS_PILL = {
+      pending: "bg-amber-100 text-amber-800",
+      confirmed: "bg-blue-100 text-blue-800",
+      booked: "bg-sky-100 text-sky-800",
+      delivered: "bg-emerald-100 text-emerald-800",
+      cancelled: "bg-red-100 text-red-800"
+    };
+    const RISK_BADGE = {
+      low: { cls: "bg-emerald-50 text-emerald-800 border-emerald-200", label: "Low Risk" },
+      medium: { cls: "bg-amber-50 text-amber-800 border-amber-200", label: "Medium Risk" },
+      high: { cls: "bg-red-50 text-red-800 border-red-200", label: "High Risk" }
+    };
+    function renderRiskBadge(o) {
+      const cfg = RISK_BADGE[o.risk_level || "low"];
+      return `<span class="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${cfg.cls}">${cfg.label} &middot; ${o.risk_ratio || "New"}</span>`;
+    }
+
+
+    let revChartInstance = null;
+    let statusChartInstance = null;
+
+    function renderCharts() {
+      if (!window.Chart || state.tab !== "admin") return;
+      const isLight = document.documentElement.classList.contains("light-theme");
+      const textColor = isLight ? "#52525B" : "#A1A1AA";
+      const gridColor = isLight ? "rgba(9,9,11,0.06)" : "rgba(255,255,255,0.06)";
+
+      const todayCod = state.orders.filter((o) => o.status !== "cancelled").reduce((s, o) => s + Number(o.cod_amount || 0), 0);
+      const deliveredOrders = state.orders.filter((o) => o.status === "delivered");
+      const returnedOrders = state.orders.filter((o) => o.status === "cancelled" && o.consignment_id);
+      const todayProfit = Math.max(
+        0,
+        deliveredOrders.reduce((s, o) => s + (Number(o.unit_price || 0) - Number(o.unit_cost || 0)) * Number(o.quantity || 1), 0) -
+        returnedOrders.reduce((s, o) => s + Number(o.delivery_fee || 0), 0)
+      );
+
+      const revCanvas = document.getElementById("chart-revenue");
+      if (revCanvas) {
+        if (revChartInstance) revChartInstance.destroy();
+        revChartInstance = new Chart(revCanvas, {
+          type: "bar",
+          data: {
+            labels: ["Nov 23", "Nov 24", "Nov 25", "Nov 26", "Nov 27", "Nov 28", "Today"],
+            datasets: [
+              {
+                label: "Booked COD (৳)",
+                data: [5200, 6800, 6100, 8400, 7200, 9100, todayCod],
+                backgroundColor: isLight ? "rgba(9,9,11,0.82)" : "rgba(250,250,250,0.85)",
+                borderRadius: 6,
+                barPercentage: 0.55
+              },
+              {
+                label: "Net Profit (৳)",
+                data: [1450, 1920, 1700, 2480, 2100, 2750, todayProfit],
+                backgroundColor: "#10B981",
+                borderRadius: 6,
+                barPercentage: 0.55
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor, boxWidth: 10, font: { size: 11 } } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+              y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } }
+            }
+          }
+        });
+      }
+
+      const statusCanvas = document.getElementById("chart-status");
+      if (statusCanvas) {
+        if (statusChartInstance) statusChartInstance.destroy();
+        const counts = [
+          state.orders.filter((o) => o.status === "pending" || o.status === "confirmed").length,
+          state.orders.filter((o) => o.status === "booked").length,
+          state.orders.filter((o) => o.status === "delivered").length,
+          state.orders.filter((o) => o.status === "cancelled").length
+        ];
+        statusChartInstance = new Chart(statusCanvas, {
+          type: "doughnut",
+          data: {
+            labels: ["Pending", "Booked", "Delivered", "Returned"],
+            datasets: [{
+              data: counts,
+              backgroundColor: ["#F59E0B", "#38BDF8", "#10B981", "#EF4444"],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "68%",
+            plugins: { legend: { position: "bottom", labels: { color: textColor, boxWidth: 10, font: { size: 11 } } } }
+          }
+        });
+      }
+    }
+
+    function renderAdmin() {
+      document.getElementById("nav-order-count").textContent = String(state.orders.length);
+      const badgeText = document.getElementById("plan-badge-text");
+      const progBar = document.getElementById("plan-progress-bar");
+      if (badgeText) {
+        badgeText.textContent = state.plan === "growth"
+          ? "Growth Plan · Unlimited"
+          : `Starter: ${state.orders.length} / ${FREE_ORDER_LIMIT} orders`;
+      }
+      if (progBar) {
+        const pct = state.plan === "growth" ? 100 : Math.min(100, Math.round((state.orders.length / FREE_ORDER_LIMIT) * 100));
+        progBar.style.width = pct + "%";
+      }
+
+      const highRisk = state.orders.filter((o) => o.risk_level === "high" && o.status !== "cancelled").length;
+      const advTotal = state.orders.filter((o) => o.status !== "cancelled").reduce((s, o) => s + Number(o.advance_paid || 0), 0);
+      const codTotal = state.orders.filter((o) => o.status !== "cancelled").reduce((s, o) => s + Number(o.cod_amount || 0), 0);
+
+      document.getElementById("kpi-total").textContent = String(state.orders.length);
+      document.getElementById("kpi-risk").textContent = String(highRisk);
+      document.getElementById("kpi-advance").textContent = formatBdt(advTotal);
+      document.getElementById("kpi-cod").textContent = formatBdt(codTotal);
+
+      // Net Profit & Return-Loss calculation
+      const deliveredOrders = state.orders.filter((o) => o.status === "delivered");
+      const returnedOrders = state.orders.filter((o) => o.status === "cancelled" && o.consignment_id);
+      const deliveredRev = deliveredOrders.reduce((s, o) => s + Number(o.unit_price || 0) * Number(o.quantity || 1), 0);
+      const deliveredCogs = deliveredOrders.reduce((s, o) => s + Number(o.unit_cost || 0) * Number(o.quantity || 1), 0);
+      const returnLoss = returnedOrders.reduce((s, o) => s + Number(o.delivery_fee || FEES[o.delivery_zone] || 0), 0);
+      const netProfit = deliveredRev - deliveredCogs - returnLoss;
+
+      document.getElementById("profit-rev").textContent = formatBdt(deliveredRev);
+      document.getElementById("profit-cogs").textContent = "-" + formatBdt(deliveredCogs);
+      document.getElementById("profit-loss").textContent = "-" + formatBdt(returnLoss);
+      const netEl = document.getElementById("profit-net");
+      netEl.textContent = formatBdt(netProfit);
+      netEl.className = "tabular-nums mt-0.5 text-lg font-bold " + (netProfit >= 0 ? "text-emerald-700" : "text-red-700");
+
+      const filterBar = document.getElementById("status-filter-bar");
+      filterBar.innerHTML = ["all", "pending", "confirmed", "booked", "delivered", "cancelled"]
+        .map((st) => {
+          const active = state.filter === st;
+          return `<button type="button" data-filter="${st}" class="min-h-[36px] shrink-0 rounded-lg px-3 text-xs font-semibold capitalize ${
+            active ? "bg-emerald-600 text-white" : "border border-zinc-500/30 opacity-80 hover:opacity-100"
+          }">${st}</button>`;
+        })
+        .join("");
+
+      const q = state.search.trim().toLowerCase();
+      const rows = state.orders.filter((o) => {
+        if (state.filter !== "all" && o.status !== state.filter) return false;
+        if (!q) return true;
+        return (
+          o.invoice_no.toLowerCase().includes(q) ||
+          o.recipient_phone.includes(q) ||
+          o.recipient_name.toLowerCase().includes(q) ||
+          (o.business_name || "").toLowerCase().includes(q) ||
+          (o.product_name || "").toLowerCase().includes(q)
+        );
+      });
+
+      const mobileEl = document.getElementById("admin-mobile-list");
+      const tableEl = document.getElementById("admin-table-body");
+
+      if (!rows.length) {
+        mobileEl.innerHTML = `<div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--muted)]">No orders match your filter.</div>`;
+        tableEl.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-[var(--muted)]">No orders match your filter.</td></tr>`;
+        return;
+      }
+
+      mobileEl.innerHTML = rows
+        .map((o) => {
+          const bookBtn = !o.consignment_id && o.status !== "cancelled"
+            ? `<button type="button" data-action="book" data-id="${o.id}" class="min-h-[42px] rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white">Book Courier</button>`
+            : `<button type="button" data-action="print" data-id="${o.id}" class="min-h-[42px] rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white">Print Label</button>`;
+          return `
+            <div class="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="tabular-nums font-mono text-xs font-semibold text-[var(--ink)]">${o.invoice_no}</p>
+                  <p class="text-xs font-medium text-emerald-500">${o.business_name || "Avenox Essentials"}</p>
+                  <p class="mt-0.5 text-xs font-semibold text-[var(--ink)]">${o.product_name} &times; ${o.quantity}</p>
+                </div>
+                <span class="rounded-md px-2 py-0.5 text-xs font-semibold capitalize ${STATUS_PILL[o.status]}">${o.status}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-[var(--ink)]">${o.recipient_name}</span>
+                <span class="tabular-nums text-xs text-[var(--muted)]">${o.recipient_phone}</span>
+                ${renderRiskBadge(o)}
+              </div>
+              <p class="text-xs text-[var(--muted)]">${o.recipient_address}</p>
+              <div class="flex items-center justify-between border-y border-slate-100 py-2 text-xs">
+                <span class="tabular-nums text-sky-700">Adv: ${formatBdt(o.advance_paid || 0)}</span>
+                <span class="tabular-nums text-sm font-bold text-[var(--ink)]">COD: ${formatBdt(o.cod_amount)}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                ${bookBtn}
+                <button type="button" data-action="wa" data-id="${o.id}" class="min-h-[42px] rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800">WhatsApp (BN)</button>
+              </div>
+            </div>`;
+        })
+        .join("");
+
+      tableEl.innerHTML = rows
+        .map((o) => {
+          const sfCell = o.consignment_id
+            ? `<span class="tabular-nums font-mono text-xs font-semibold text-sky-500">CID: ${o.consignment_id}</span><span class="block text-xs text-[var(--muted)]">${o.courier_status}</span>`
+            : `<span class="text-slate-400">Not booked</span>`;
+          const bookBtn = !o.consignment_id && o.status !== "cancelled"
+            ? `<button type="button" data-action="book" data-id="${o.id}" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Book Courier</button>`
+            : "";
+          const deliverBtn = o.status === "booked"
+            ? `<button type="button" data-action="deliver" data-id="${o.id}" class="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2 py-1.5 text-xs font-semibold text-emerald-500 hover:bg-emerald-500/25">Delivered</button>`
+            : "";
+          const returnBtn = o.status === "booked"
+            ? `<button type="button" data-action="return" data-id="${o.id}" class="rounded-lg border border-red-500/30 bg-red-500/15 px-2 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-500/25">Returned</button>`
+            : "";
+
+          return `
+            <tr class="hover:bg-zinc-500/10">
+              <td class="px-4 py-3">
+                <p class="tabular-nums font-mono font-semibold text-[var(--ink)]">${o.invoice_no}</p>
+                <p class="text-xs font-medium text-emerald-500">${o.business_name || "Avenox Essentials"}</p>
+                <p class="mt-0.5 text-xs font-medium text-[var(--ink)]">${o.product_name} (&times;${o.quantity})</p>
+              </td>
+              <td class="px-4 py-3">
+                <p class="font-semibold text-[var(--ink)]">${o.recipient_name}</p>
+                <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                  <span class="tabular-nums text-[var(--muted)]">${o.recipient_phone}</span>
+                  ${renderRiskBadge(o)}
+                </div>
+                <p class="mt-0.5 max-w-xs truncate text-xs text-[var(--muted)]">${o.recipient_address}</p>
+              </td>
+              <td class="tabular-nums px-4 py-3">
+                <p class="font-bold text-[var(--ink)]">${formatBdt(o.cod_amount)}</p>
+                <p class="text-xs ${o.advance_paid > 0 ? "text-sky-500 font-medium" : "text-[var(--muted)]"}">Adv: ${formatBdt(o.advance_paid || 0)}</p>
+              </td>
+              <td class="px-4 py-3"><span class="rounded-md px-2 py-0.5 text-xs font-semibold capitalize ${STATUS_PILL[o.status]}">${o.status}</span></td>
+              <td class="px-4 py-3">${sfCell}</td>
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                  <button type="button" data-action="wa" data-id="${o.id}" class="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2 py-1.5 text-xs font-semibold text-emerald-500 hover:bg-emerald-500/25">WA (BN)</button>
+                  ${bookBtn}
+                  ${deliverBtn}
+                  ${returnBtn}
+                  <button type="button" data-action="print" data-id="${o.id}" class="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] hover:opacity-80">Label</button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join("");
+
+      if (window.lucide) lucide.createIcons();
+      requestAnimationFrame(renderCharts);
+    }
+
+    function renderPrint() {
+      const sel = document.getElementById("print-order-select");
+      sel.innerHTML = state.orders
+        .map((o) => `<option value="${o.id}" ${o.id === state.selectedPrintId ? "selected" : ""}>${o.invoice_no} — ${o.recipient_name}</option>`)
+        .join("");
+
+      const order = state.orders.find((o) => o.id === state.selectedPrintId) || state.orders[0];
+      if (!order) return;
+      state.selectedPrintId = order.id;
+
+      const root = document.getElementById("print-preview-root");
+      const isThermal = state.printMode === "thermal";
+      root.className = isThermal
+        ? "mx-auto w-full max-w-[302px] border-2 border-black bg-white p-3.5 text-xs text-black"
+        : "mx-auto w-full max-w-2xl border-2 border-black bg-white p-8 text-sm text-black";
+
+      const code = order.consignment_id || order.invoice_no;
+      const gross = order.gross_total || (order.cod_amount + (order.advance_paid || 0));
+      root.innerHTML = `
+        <div class="border-b-2 border-black pb-2 text-center">
+          <div class="flex items-center justify-center gap-1.5"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" aria-hidden="true"><path d="M16 3L28 9.8V22.2L16 29L4 22.2V9.8L16 3Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter"/><path d="M4.6 10.1L16 16.5V28.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/><path d="M16 16.5L22.6 12.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/><path d="M18.4 11.2L24.2 11.6L21.9 17.1L20.5 13.8L18.4 11.2Z" fill="currentColor"/></svg><p class="text-base font-bold uppercase tracking-wide">${order.business_name || "Avenox Essentials"}</p></div>
+          <p class="tabular-nums text-xs">Hotline: 01700-000000 &middot; Dhaka, BD</p>
+        </div>
+        <div class="my-2 flex justify-between border-b border-dashed border-black pb-2 text-xs">
+          <span class="font-mono font-bold">${order.invoice_no}</span>
+          <span>${order.created_at}</span>
+        </div>
+        <div class="my-2 border-b border-dashed border-black pb-2 text-center">
+          <p class="mb-1 text-xs font-bold uppercase">${order.consignment_id ? "Courier Consignment ID" : "Unbooked Order Ref"}</p>
+          ${generateBarcodeSvg(code)}
+        </div>
+        <div class="my-2 space-y-1 border-b border-dashed border-black pb-2">
+          <p class="text-xs font-bold uppercase">Deliver To:</p>
+          <p class="font-bold">${order.recipient_name}</p>
+          <p class="tabular-nums font-bold">${order.recipient_phone}</p>
+          <p class="leading-snug">${order.recipient_address}</p>
+        </div>
+        <div class="my-2 space-y-1 border-b border-dashed border-black pb-2">
+          <div class="flex justify-between">
+            <span>${order.product_name} &times; ${order.quantity}</span>
+            <span class="tabular-nums font-semibold">${formatBdt(gross)}</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span>Advance Paid</span>
+            <span class="tabular-nums">-${formatBdt(order.advance_paid || 0)}</span>
+          </div>
+        </div>
+        <div class="mt-3 border-2 border-black p-2.5 text-center">
+          <p class="text-xs font-bold uppercase">Remaining COD (Collect)</p>
+          <p class="tabular-nums text-xl font-bold">${formatBdt(order.cod_amount)}</p>
+        </div>`;
+
+      document.getElementById("btn-mode-thermal").className = isThermal
+        ? "min-h-[38px] rounded-lg bg-[var(--ink)] px-3 text-xs font-semibold text-[var(--bg)]"
+        : "min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--ink)]";
+      document.getElementById("btn-mode-a4").className = !isThermal
+        ? "min-h-[38px] rounded-lg bg-[var(--ink)] px-3 text-xs font-semibold text-[var(--bg)]"
+        : "min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--ink)]";
+    }
+
+    function updateModalCodPreview() {
+      const zone = document.getElementById("in-zone").value;
+      const qty = Math.max(1, Number(document.getElementById("in-qty").value) || 1);
+      const unitPrice = Math.max(0, Number(document.getElementById("in-price").value) || 0);
+      const gross = unitPrice * qty + FEES[zone];
+      const adv = Math.min(gross, Math.max(0, Number(document.getElementById("in-advance").value) || 0));
+      const cod = Math.max(0, gross - adv);
+      document.getElementById("modal-gross").textContent = formatBdt(gross);
+      document.getElementById("modal-adv").textContent = "-" + formatBdt(adv);
+      document.getElementById("modal-cod").textContent = formatBdt(cod);
+    }
+
+    function openWaModal(order) {
+      const msg = buildBanglaWhatsAppText(order);
+      state.activeWaPhone = order.recipient_phone;
+      document.getElementById("wa-recipient-meta").textContent = `${order.recipient_name} (${order.recipient_phone}) • ${order.invoice_no}`;
+      document.getElementById("wa-message-box").value = msg;
+      document.getElementById("btn-open-wa-link").href = `https://wa.me/88${order.recipient_phone}?text=${encodeURIComponent(msg)}`;
+      const m = document.getElementById("wa-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function handleOrderAction(action, id) {
+      const order = state.orders.find((o) => o.id === id);
+      if (!order) return;
+      if (action === "book") {
+        if (order.consignment_id) return;
+        const cid = String(Math.floor(84900000 + Math.random() * 99999));
+        order.status = "booked";
+        order.consignment_id = cid;
+        order.tracking_code = "CR-DEMO-" + cid.slice(-6);
+        order.courier_status = "in_review";
+        saveOrders();
+        renderAdmin();
+        showToast("Booked with Courier (Demo) — CID: " + cid);
+      } else if (action === "deliver") {
+        order.status = "delivered";
+        order.courier_status = "delivered";
+        saveOrders();
+        renderAdmin();
+        showToast("Marked Delivered — Net Profit updated");
+      } else if (action === "return") {
+        order.status = "cancelled";
+        order.courier_status = "cancelled";
+        saveOrders();
+        renderAdmin();
+        showToast("Marked Returned — Delivery loss recorded");
+      } else if (action === "wa") {
+        openWaModal(order);
+      } else if (action === "print") {
+        state.selectedPrintId = id;
+        setTab("print");
+      }
+    }
+
+    // Event bindings
+    document.getElementById("tab-admin").addEventListener("click", () => setTab("admin"));
+    document.getElementById("tab-print").addEventListener("click", () => setTab("print"));
+
+    document.getElementById("status-filter-bar").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-filter]");
+      if (!btn) return;
+      state.filter = btn.dataset.filter;
+      renderAdmin();
+    });
+    document.getElementById("admin-search").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderAdmin();
+    });
+    document.getElementById("admin-mobile-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (btn) handleOrderAction(btn.dataset.action, btn.dataset.id);
+    });
+    document.getElementById("admin-table-body").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (btn) handleOrderAction(btn.dataset.action, btn.dataset.id);
+    });
+
+    const modal = document.getElementById("inbox-modal");
+    function openSubscribeModal() {
+      const sub = document.getElementById("subscribe-modal");
+      document.getElementById("sub-promo-error").classList.add("hidden");
+      sub.classList.remove("hidden");
+      sub.classList.add("flex");
+    }
+    document.getElementById("btn-plan-badge").addEventListener("click", () => {
+      if (state.plan === "growth") {
+        showToast("Growth Plan is active — Unlimited orders unlocked!");
+      } else {
+        openSubscribeModal();
+      }
+    });
+    document.getElementById("btn-close-subscribe").addEventListener("click", () => {
+      const sub = document.getElementById("subscribe-modal");
+      sub.classList.add("hidden");
+      sub.classList.remove("flex");
+    });
+    document.getElementById("promo-unlock-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const err = document.getElementById("sub-promo-error");
+      err.classList.add("hidden");
+      const code = document.getElementById("sub-promo-input").value.trim().toUpperCase();
+      if (code !== UPGRADE_PROMO_CODE) {
+        err.textContent = "Invalid promo code. Please check with Avenox Studio.";
+        err.classList.remove("hidden");
+        return;
+      }
+      savePlan("growth");
+      const sub = document.getElementById("subscribe-modal");
+      sub.classList.add("hidden");
+      sub.classList.remove("flex");
+      document.getElementById("sub-promo-input").value = "";
+      renderAdmin();
+      showToast("Promo code applied! Unlimited Growth Plan unlocked.");
+    });
+
+    document.getElementById("btn-open-inbox").addEventListener("click", () => {
+      if (state.plan !== "growth" && state.orders.length >= FREE_ORDER_LIMIT) {
+        openSubscribeModal();
+        return;
+      }
+      document.getElementById("in-business").value = state.lastBusiness;
+      updateModalCodPreview();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+    document.getElementById("btn-close-inbox").addEventListener("click", () => {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    });
+    ["in-zone", "in-qty", "in-price", "in-advance"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateModalCodPreview);
+      document.getElementById(id).addEventListener("change", updateModalCodPreview);
+    });
+    document.getElementById("in-paste").addEventListener("input", (e) => {
+      const val = e.target.value;
+      const ph = extractBdPhone(val);
+      if (ph && !document.getElementById("in-phone").value) document.getElementById("in-phone").value = ph;
+      if (!document.getElementById("in-address").value && val.trim().length > 10) {
+        document.getElementById("in-address").value = val.trim().slice(0, 220);
+      }
+    });
+    document.getElementById("inbox-order-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const phone = normalizeBdPhone(document.getElementById("in-phone").value);
+      if (!BD_PHONE_RE.test(phone)) {
+        showToast("Invalid 11-digit BD phone number");
+        return;
+      }
+      const productName = document.getElementById("in-product-name").value.trim() || "Order Item";
+
+      const unitPrice = Math.max(0, Number(document.getElementById("in-price").value) || 0);
+      const unitCost = Math.max(0, Number(document.getElementById("in-cost").value) || 0);
+      const zone = document.getElementById("in-zone").value;
+      const qty = Math.max(1, Number(document.getElementById("in-qty").value) || 1);
+      const deliveryFee = FEES[zone];
+      const gross = unitPrice * qty + deliveryFee;
+      const adv = Math.min(gross, Math.max(0, Number(document.getElementById("in-advance").value) || 0));
+      const risk = computeRiskForPhone(phone);
+      const businessName = document.getElementById("in-business").value.trim() || "Avenox Essentials";
+      saveLastBusiness(businessName);
+
+      const ord = {
+        id: "ord-" + Date.now(),
+        invoice_no: genInvoice(),
+        business_name: businessName,
+        product_name: productName,
+        quantity: qty,
+        unit_price: unitPrice,
+        unit_cost: unitCost,
+        delivery_zone: zone,
+        delivery_fee: deliveryFee,
+        gross_total: gross,
+        advance_paid: adv,
+        cod_amount: Math.max(0, gross - adv),
+        recipient_name: document.getElementById("in-name").value.trim(),
+        recipient_phone: phone,
+        recipient_address: document.getElementById("in-address").value.trim(),
+        risk_level: risk.risk_level,
+        risk_ratio: risk.risk_ratio,
+        status: "pending",
+        consignment_id: null,
+        tracking_code: null,
+        courier_status: null,
+        created_at: "2026-11-29"
+      };
+      state.orders.unshift(ord);
+      saveOrders();
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.getElementById("inbox-order-form").reset();
+      renderAdmin();
+      showToast(`Saved ${ord.invoice_no} — ${productName}`);
+    });
+
+    const waModal = document.getElementById("wa-modal");
+    document.getElementById("btn-close-wa").addEventListener("click", () => {
+      waModal.classList.add("hidden");
+      waModal.classList.remove("flex");
+    });
+    document.getElementById("wa-message-box").addEventListener("input", (e) => {
+      document.getElementById("btn-open-wa-link").href = `https://wa.me/88${state.activeWaPhone}?text=${encodeURIComponent(e.target.value)}`;
+    });
+    document.getElementById("btn-copy-wa").addEventListener("click", () => {
+      const box = document.getElementById("wa-message-box");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(box.value).catch(() => { box.select(); document.execCommand("copy"); });
+      } else {
+        box.select();
+        document.execCommand("copy");
+      }
+      showToast("Bangla WhatsApp message copied");
+    });
+
+    document.getElementById("print-order-select").addEventListener("change", (e) => {
+      state.selectedPrintId = e.target.value;
+      renderPrint();
+    });
+    document.getElementById("btn-mode-thermal").addEventListener("click", () => { state.printMode = "thermal"; renderPrint(); });
+    document.getElementById("btn-mode-a4").addEventListener("click", () => { state.printMode = "a4"; renderPrint(); });
+    document.getElementById("btn-trigger-print").addEventListener("click", () => window.print());
+
+    function openAuth(mode) { setAuthMode(mode); setTab("auth"); }
+    document.getElementById("btn-nav-signin").addEventListener("click", () => openAuth("signin"));
+    document.getElementById("btn-nav-signup").addEventListener("click", () => openAuth("signup"));
+    document.getElementById("btn-hero-signup").addEventListener("click", () => openAuth("signup"));
+    document.getElementById("btn-plan-free").addEventListener("click", () => openAuth("signup"));
+    document.getElementById("btn-plan-pro").addEventListener("click", () => openAuth("signup"));
+    document.getElementById("btn-hero-demo").addEventListener("click", () => { state.signedIn = true; setTab("admin"); });
+    document.getElementById("btn-signout").addEventListener("click", () => { state.signedIn = false; setTab("landing"); showToast("Signed out"); });
+    document.getElementById("auth-tab-signin").addEventListener("click", () => setAuthMode("signin"));
+    document.getElementById("auth-tab-signup").addEventListener("click", () => setAuthMode("signup"));
+    document.getElementById("btn-auth-back").addEventListener("click", () => setTab("landing"));
+    const UPGRADE_PROMO_CODE = "AVENOXVIP";
+    const FREE_ORDER_LIMIT = 30;
+    document.getElementById("auth-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (state.authMode === "signup") {
+        const shop = document.getElementById("auth-shop").value.trim();
+        if (shop) saveLastBusiness(shop);
+      }
+      state.signedIn = true;
+      setTab("admin");
+      showToast(state.authMode === "signup" ? "Free account created (30 orders/mo included)" : "Signed in to dashboard");
+    });
+
+    // Infiner Dark/Light Theme Toggle
+    const themeBtn = document.getElementById("btn-theme-toggle");
+    try {
+      if (localStorage.getItem("avenox_theme") === "light") document.documentElement.classList.add("light-theme");
+    } catch (e) {}
+    function toggleTheme() {
+      const isLight = document.documentElement.classList.toggle("light-theme");
+      try { localStorage.setItem("avenox_theme", isLight ? "light" : "dark"); } catch (e) {}
+      renderCharts();
+    }
+    themeBtn.addEventListener("click", toggleTheme);
+    document.getElementById("btn-app-theme").addEventListener("click", toggleTheme);
+
+    const sidebarEl = document.getElementById("app-sidebar");
+    const backdropEl = document.getElementById("sidebar-backdrop");
+    function setSidebar(open) {
+      sidebarEl.classList.toggle("-translate-x-full", !open);
+      backdropEl.classList.toggle("hidden", !open);
+    }
+    document.getElementById("btn-open-sidebar").addEventListener("click", () => setSidebar(true));
+    document.getElementById("btn-close-sidebar").addEventListener("click", () => setSidebar(false));
+    backdropEl.addEventListener("click", () => setSidebar(false));
+    document.getElementById("btn-sidebar-add").addEventListener("click", () => {
+      setSidebar(false);
+      document.getElementById("btn-open-inbox").click();
+    });
+
+    // Scroll-triggered staggered reveal observer
+    if ("IntersectionObserver" in window) {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
+    } else {
+      document.querySelectorAll(".reveal").forEach((el) => el.classList.add("is-visible"));
+    }
+
+    setTab("landing");
+  </script>
+</body>
+</html>
