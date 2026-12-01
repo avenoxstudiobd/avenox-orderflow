@@ -838,11 +838,28 @@ export default function AdminDashboard() {
                 </div>
                 <textarea required rows={2} value={inAddress} onChange={(e) => setInAddress(e.target.value)} placeholder="Full Delivery Address" className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
                 <div className="grid grid-cols-2 gap-2">
-                  <select value={inZone} onChange={(e) => setInZone(e.target.value as "inside_dhaka" | "outside_dhaka")} className="min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2 text-xs font-medium text-[var(--ink)] outline-none focus:border-emerald-500">
-                    <option value="inside_dhaka">Inside Dhaka ({formatBdt(DEFAULTS.insideDhakaFee)})</option>
-                    <option value="outside_dhaka">Outside Dhaka ({formatBdt(DEFAULTS.outsideDhakaFee)})</option>
-                  </select>
-                  <input type="number" min={0} value={inAdvance} onChange={(e) => setInAdvance(Number(e.target.value) || 0)} placeholder="Advance Paid (৳)" className="tabular-nums min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 text-xs font-semibold text-[var(--ink)] outline-none focus:border-emerald-500" />
+                  <div>
+                    <label className="mb-1 block text-xs text-[var(--muted)]">Delivery Zone</label>
+                    <select
+                      value={inZone}
+                      onChange={(e) => setInZone(e.target.value as "inside_dhaka" | "outside_dhaka")}
+                      className="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2 text-xs font-medium text-[var(--ink)] outline-none focus:border-emerald-500"
+                    >
+                      <option value="inside_dhaka">Inside Dhaka ({formatBdt(DEFAULTS.insideDhakaFee)})</option>
+                      <option value="outside_dhaka">Outside Dhaka ({formatBdt(DEFAULTS.outsideDhakaFee)})</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-[var(--muted)]">Advance Paid (৳)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={inAdvance}
+                      onChange={(e) => setInAdvance(Number(e.target.value) || 0)}
+                      placeholder="0"
+                      className="tabular-nums min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 text-xs font-semibold text-[var(--ink)] outline-none focus:border-emerald-500"
+                    />
+                  </div>
                 </div>
                 <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs">
                   <div className="flex justify-between text-[var(--muted)]">
