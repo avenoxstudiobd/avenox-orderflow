@@ -2,7 +2,7 @@
 
 **Order-to-courier dispatch, fraud risk scoring, 80mm thermal barcodes, Google Sheets auto-sync, and live net profit tracking for Bangladeshi F-commerce sellers.**
 
-**Live App:** [https://your-live-domain.com](https://your-live-domain.com) · **Studio:** Avenox Studio (Dhaka, Bangladesh)
+**Live App:** [https://your-live-domain.com]((https://avenox-orderflow.vercel.app/)) · **Studio:** Avenox Studio (Dhaka, Bangladesh)
 
 ---
 
