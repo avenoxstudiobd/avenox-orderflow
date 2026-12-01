@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Plus, Printer, Send, Settings, LogOut, Search, X, Sun, Moon, Trash2, BookOpen } from "lucide-react";
+import { Plus, Printer, Send, Settings, LogOut, Search, X, Sun, Moon, Trash2, BookOpen, Menu } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase";
 import {
   buildBanglaWhatsAppUrl,
@@ -78,6 +78,7 @@ export default function AdminDashboard() {
   const [plan, setPlan] = useState<"starter" | "growth">("starter");
   const [shopName, setShopName] = useState(DEFAULTS.businessName);
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [promoCode, setPromoCode] = useState("");
   const [promoError, setPromoError] = useState<string | null>(null);
 
@@ -351,53 +352,51 @@ export default function AdminDashboard() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col bg-[var(--bg)] pb-10 text-[var(--ink)]">
-        <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 py-3 md:px-6">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ink)] text-[var(--bg)] md:hidden">
+            {/* Left: Mobile shows "Welcome, ShopName" | Desktop shows Brand */}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--ink)] text-[var(--bg)] md:hidden">
                 <BrandLogo className="h-5 w-5" />
               </span>
-              <div>
+              <div className="min-w-0 md:hidden">
+                <p className="text-[11px] font-medium leading-none text-[var(--muted)]">Welcome,</p>
+                <p className="font-display truncate text-sm font-bold text-[var(--ink)]">{shopName}</p>
+              </div>
+              <div className="hidden md:block">
                 <p className="font-display text-sm font-bold text-[var(--ink)]">Avenox OrderFlow</p>
                 <p className="text-xs text-[var(--muted)]">Seller Dispatch &amp; Net Profit</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+
+            {/* Right: Actions */}
+            <div className="relative flex shrink-0 items-center gap-2">
               <span className="hidden items-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs font-medium text-[var(--muted)] lg:inline-flex">
                 Hello, <strong className="ml-1 font-semibold text-[var(--ink)]">{shopName}</strong>
               </span>
               <button
                 type="button"
                 onClick={() => (plan === "growth" ? showToast("Growth Plan · Unlimited active") : setShowSubscribeModal(true))}
-                className="hidden min-h-[40px] items-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--ink)] hover:opacity-80 sm:inline-flex"
+                className="hidden min-h-[40px] items-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--ink)] hover:opacity-80 md:inline-flex"
               >
                 {plan === "growth" ? "Growth · Unlimited" : `Starter: ${orders.length}/30 · Upgrade`}
               </button>
+
+              {/* Single-line Add Inbox Order button */}
               <button
                 type="button"
                 onClick={() => (plan !== "growth" && orders.length >= 30 ? setShowSubscribeModal(true) : setShowInboxModal(true))}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-500"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-500 md:min-h-[40px]"
               >
-                <Plus className="h-4 w-4" /> Add Inbox Order
+                <Plus className="h-4 w-4 shrink-0" />
+                <span className="sm:hidden">Add Order</span>
+                <span className="hidden sm:inline">Add Inbox Order</span>
               </button>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[var(--border)] px-2.5 text-[var(--ink)] hover:bg-[var(--surface-2)] md:hidden"
-                aria-label="Toggle theme"
-              >
-                {isLight ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-              </button>
-              <Link
-                href="/admin/guide"
-                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[var(--border)] px-2.5 text-[var(--ink)] hover:bg-[var(--surface-2)] md:hidden"
-                aria-label="How It Works"
-              >
-                <BookOpen className="h-4 w-4" />
-              </Link>
+
+              {/* Desktop quick icons */}
               <Link
                 href="/admin/settings"
-                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[var(--border)] px-2.5 text-[var(--ink)] hover:bg-[var(--surface-2)]"
+                className="hidden min-h-[40px] items-center justify-center rounded-lg border border-[var(--border)] px-2.5 text-[var(--ink)] hover:bg-[var(--surface-2)] md:inline-flex"
                 aria-label="Settings"
               >
                 <Settings className="h-4 w-4" />
@@ -405,11 +404,74 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={logout}
-                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[var(--border)] px-2.5 text-[var(--ink)] hover:bg-[var(--surface-2)]"
+                className="hidden min-h-[40px] items-center justify-center rounded-lg border border-[var(--border)] px-2.5 text-[var(--ink)] hover:bg-[var(--surface-2)] md:inline-flex"
                 aria-label="Sign out"
               >
                 <LogOut className="h-4 w-4" />
               </button>
+
+              {/* Mobile Dropdown Toggle Button */}
+              <button
+                type="button"
+                onClick={() => setShowMobileMenu((m) => !m)}
+                aria-label="Open menu"
+                className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)] md:hidden"
+              >
+                {showMobileMenu ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </button>
+
+              {/* Mobile Dropdown Menu */}
+              {showMobileMenu && (
+                <div className="animate-modal absolute right-0 top-12 z-40 w-56 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-2xl md:hidden">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMobileMenu(false);
+                      plan === "growth" ? showToast("Growth Plan · Unlimited active") : setShowSubscribeModal(true);
+                    }}
+                    className="mb-1 flex w-full items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-left text-xs font-semibold text-[var(--ink)]"
+                  >
+                    <span>{plan === "growth" ? "Growth Plan" : `Starter: ${orders.length}/30`}</span>
+                    <span className="text-emerald-400">Upgrade</span>
+                  </button>
+                  <Link
+                    href="/admin/settings"
+                    onClick={() => setShowMobileMenu(false)}
+                    className="flex min-h-[40px] items-center gap-2.5 rounded-lg px-3 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-2)]"
+                  >
+                    <Settings className="h-4 w-4 text-[var(--muted)]" /> Courier &amp; Shop Settings
+                  </Link>
+                  <Link
+                    href="/admin/guide"
+                    onClick={() => setShowMobileMenu(false)}
+                    className="flex min-h-[40px] items-center gap-2.5 rounded-lg px-3 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-2)]"
+                  >
+                    <BookOpen className="h-4 w-4 text-[var(--muted)]" /> How It Works
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleTheme();
+                      setShowMobileMenu(false);
+                    }}
+                    className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-3 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-2)]"
+                  >
+                    {isLight ? <Moon className="h-4 w-4 text-[var(--muted)]" /> : <Sun className="h-4 w-4 text-[var(--muted)]" />}
+                    {isLight ? "Dark Mode" : "Light Mode"}
+                  </button>
+                  <div className="my-1 border-t border-[var(--border)]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMobileMenu(false);
+                      logout();
+                    }}
+                    className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-3 text-xs font-medium text-red-400 hover:bg-red-500/10"
+                  >
+                    <LogOut className="h-4 w-4" /> Sign Out
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
