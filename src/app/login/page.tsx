@@ -13,6 +13,7 @@ function AuthForm() {
   const [shopName, setShopName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [agreedLegal, setAgreedLegal] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -40,6 +41,12 @@ function AuthForm() {
       return;
     }
 
+    if (!agreedLegal) {
+      setLoading(false);
+      setError("Please agree to the Terms of Service and Privacy Policy to continue.");
+      return;
+    }
+
     const { data, error: signUpError } = await supabase.auth.signUp({ email, password });
     if (signUpError) {
       setLoading(false);
@@ -49,7 +56,15 @@ function AuthForm() {
 
     if (data.user && data.session) {
       const name = shopName.trim() || "My Shop";
-      await supabase.from("merchants").upsert({ user_id: data.user.id, shop_name: name, plan: "starter" }, { onConflict: "user_id" });
+      await supabase.from("merchants").upsert(
+        {
+          user_id: data.user.id,
+          shop_name: name,
+          plan: "starter",
+          terms_accepted_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" }
+      );
       try { localStorage.setItem("avenox_last_business", name); } catch {}
       setLoading(false);
       router.push("/admin");
@@ -137,6 +152,24 @@ function AuthForm() {
               className="min-h-[44px] w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500"
             />
           </div>
+
+          {mode === "signup" && (
+            <label className="flex items-start gap-2.5 text-xs text-[var(--muted)]">
+              <input
+                type="checkbox"
+                checked={agreedLegal}
+                onChange={(e) => setAgreedLegal(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-500"
+              />
+              <span>
+                I am 18+ and agree to the{" "}
+                <Link href="/legal#terms" target="_blank" className="text-emerald-400 underline">Terms</Link>,{" "}
+                <Link href="/legal#privacy" target="_blank" className="text-emerald-400 underline">Privacy Policy</Link>, and{" "}
+                <Link href="/legal#refund" target="_blank" className="text-emerald-400 underline">Refund Policy</Link>.
+              </span>
+            </label>
+          )}
+
           <button
             type="submit"
             disabled={loading}
