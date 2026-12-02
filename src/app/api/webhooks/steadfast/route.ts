@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { createServiceSupabase } from "@/lib/supabase-server";
 
@@ -7,6 +8,12 @@ const STATUS_MAP: Record<string, "booked" | "delivered" | "cancelled"> = {
   cancelled: "cancelled",
   cancelled_approval_pending: "cancelled",
 };
+
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
 
 export async function POST(request: Request) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -31,7 +38,9 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   const expectedToken = merchant?.webhook_token || process.env.STEADFAST_WEBHOOK_TOKEN || "";
-  if (!expectedToken || token !== expectedToken) return NextResponse.json({ error: "Invalid webhook token" }, { status: 403 });
+  if (!expectedToken || !safeEqual(token, expectedToken)) {
+    return NextResponse.json({ error: "Invalid webhook token" }, { status: 403 });
+  }
 
   const incomingAt = body.updated_at ? new Date(body.updated_at) : new Date();
   if (order.courier_updated_at && incomingAt <= new Date(order.courier_updated_at)) {
