@@ -101,24 +101,37 @@ export async function POST(request: Request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     if (merchant.google_sheet_webhook_url) {
-      fetch(merchant.google_sheet_webhook_url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          created_at: new Date().toISOString(),
-          invoice_no: order.invoice_no,
-          business_name: parsed.data.business_name,
-          product_name: parsed.data.product_name,
-          quantity: parsed.data.quantity,
-          recipient_name: parsed.data.recipient_name,
-          recipient_phone: parsed.data.recipient_phone,
-          recipient_address: parsed.data.recipient_address,
-          delivery_zone: parsed.data.delivery_zone,
-          advance_paid: advancePaid,
-          cod_amount: codAmount,
-          status: order.status,
-        }),
-      }).catch(() => {});
+      try {
+        const sheetUrl = new URL(merchant.google_sheet_webhook_url);
+        const isAllowedGoogleScript =
+          sheetUrl.protocol === "https:" &&
+          sheetUrl.hostname === "script.google.com" &&
+          sheetUrl.pathname.startsWith("/macros/s/");
+
+        if (isAllowedGoogleScript) {
+          fetch(sheetUrl.toString(), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(5000),
+            body: JSON.stringify({
+              created_at: new Date().toISOString(),
+              invoice_no: order.invoice_no,
+              business_name: parsed.data.business_name,
+              product_name: parsed.data.product_name,
+              quantity: parsed.data.quantity,
+              recipient_name: parsed.data.recipient_name,
+              recipient_phone: parsed.data.recipient_phone,
+              recipient_address: parsed.data.recipient_address,
+              delivery_zone: parsed.data.delivery_zone,
+              advance_paid: advancePaid,
+              cod_amount: codAmount,
+              status: order.status,
+            }),
+          }).catch(() => {});
+        }
+      } catch {
+        // Ignore malformed URLs safely
+      }
     }
 
     return NextResponse.json({ order }, { status: 201 });

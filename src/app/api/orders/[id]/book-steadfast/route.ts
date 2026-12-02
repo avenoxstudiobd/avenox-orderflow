@@ -22,8 +22,16 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     .eq("id", order.merchant_id)
     .maybeSingle();
 
-  const apiKey = merchant?.steadfast_api_key || process.env.STEADFAST_API_KEY || "";
-  const secretKey = merchant?.steadfast_secret_key || process.env.STEADFAST_SECRET_KEY || "";
+  const apiKey = (merchant?.steadfast_api_key || "").trim();
+  const secretKey = (merchant?.steadfast_secret_key || "").trim();
+  const isDemo = process.env.STEADFAST_DEMO_MODE === "true";
+
+  if (!isDemo && (!apiKey || !secretKey)) {
+    return NextResponse.json(
+      { error: "Add your Courier Api-Key and Secret-Key in Settings before booking live parcels." },
+      { status: 400 }
+    );
+  }
 
   try {
     const booked = await bookSteadfastParcel(
