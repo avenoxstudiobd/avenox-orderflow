@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Plus, Printer, Send, Settings, LogOut, Search, X, Sun, Moon, Trash2, BookOpen, Menu } from "lucide-react";
+import { Plus, Printer, Send, Settings, LogOut, Search, X, Sun, Moon, Trash2, BookOpen, Menu, Pencil } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase";
 import {
   buildBanglaWhatsAppUrl,
@@ -81,6 +81,9 @@ export default function AdminDashboard() {
   const [shopName, setShopName] = useState(DEFAULTS.businessName);
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBooking, setBulkBooking] = useState(false);
   const [promoCode, setPromoCode] = useState("");
   const [promoError, setPromoError] = useState<string | null>(null);
 
@@ -182,6 +185,82 @@ export default function AdminDashboard() {
     showToast(`Deleted ${order.invoice_no}`);
   }
 
+  function openNewOrderModal() {
+    setEditingOrderId(null);
+    setInProduct(DEFAULTS.productName);
+    setInPrice(DEFAULTS.unitPrice);
+    setInCost(DEFAULTS.unitCost);
+    setInQty(1);
+    setPasteBox("");
+    setInName("");
+    setInPhone("");
+    setInAddress("");
+    setInZone("inside_dhaka");
+    setInAdvance(0);
+    setShowInboxModal(true);
+  }
+
+  function openEditModal(o: OrderRow) {
+    setEditingOrderId(o.id);
+    setInBusiness(o.business_name);
+    setInProduct(o.product_name);
+    setInPrice(Number(o.unit_price) || 0);
+    setInCost(Number(o.unit_cost) || 0);
+    setInQty(Number(o.quantity) || 1);
+    setPasteBox("");
+    setInName(o.recipient_name);
+    setInPhone(o.recipient_phone);
+    setInAddress(o.recipient_address);
+    setInZone(o.delivery_zone);
+    setInAdvance(Number(o.advance_paid) || 0);
+    setShowInboxModal(true);
+  }
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function toggleSelectAll() {
+    const visibleIds = filtered.map((o) => o.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+    setSelectedIds(allSelected ? [] : visibleIds);
+  }
+
+  async function bulkBookSelected() {
+    const targets = orders.filter((o) => selectedIds.includes(o.id) && !o.consignment_id && o.status !== "cancelled");
+    if (targets.length === 0) {
+      showToast("No unbooked orders selected.");
+      return;
+    }
+    setBulkBooking(true);
+    let successCount = 0;
+    for (const order of targets) {
+      try {
+        const res = await fetch(`/api/orders/${order.id}/book-steadfast`, { method: "POST" });
+        const data = await res.json();
+        if (res.ok) {
+          successCount++;
+          setOrders((prev) =>
+            prev.map((o) =>
+              o.id === order.id
+                ? {
+                    ...o,
+                    status: "booked",
+                    consignment_id: data.consignment_id,
+                    tracking_code: data.tracking_code,
+                    courier_status: data.courier_status,
+                  }
+                : o
+            )
+          );
+        }
+      } catch {}
+    }
+    setBulkBooking(false);
+    setSelectedIds([]);
+    showToast(`Booked ${successCount} of ${targets.length} parcels with Courier`);
+  }
+
   async function bookSteadfast(order: OrderRow) {
     if (order.consignment_id || bookingId) return;
     setBookingId(order.id);
@@ -215,6 +294,46 @@ export default function AdminDashboard() {
     try {
       localStorage.setItem("avenox_last_business", inBusiness.trim());
     } catch {}
+
+    if (editingOrderId) {
+      const cleanPhone = inPhone.replace(/[^\d]/g, "").replace(/^88(01\d{9})$/, "$1");
+      if (!/^01[3-9]\d{8}$/.test(cleanPhone)) {
+        showToast("Enter a valid 11-digit BD phone (01XXXXXXXXX)");
+        return;
+      }
+      const deliveryFee = inZone === "inside_dhaka" ? DEFAULTS.insideDhakaFee : DEFAULTS.outsideDhakaFee;
+      const { advancePaid, codAmount } = computeRemainingCod(inPrice, inQty, deliveryFee, inAdvance);
+      const supabase = createBrowserSupabase();
+      const { error } = await supabase
+        .from("orders")
+        .update({
+          business_name: inBusiness.trim(),
+          product_name: inProduct.trim(),
+          unit_price: inPrice,
+          unit_cost: inCost,
+          quantity: inQty,
+          delivery_zone: inZone,
+          delivery_fee: deliveryFee,
+          advance_paid: advancePaid,
+          cod_amount: codAmount,
+          recipient_name: inName.trim(),
+          recipient_phone: cleanPhone,
+          recipient_address: inAddress.trim(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", editingOrderId);
+
+      if (error) {
+        showToast(error.message || "Could not update order");
+        return;
+      }
+      setShowInboxModal(false);
+      setEditingOrderId(null);
+      loadOrders();
+      showToast("Order updated!");
+      return;
+    }
+
     const res = await fetch("/api/orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -279,17 +398,35 @@ export default function AdminDashboard() {
 
   const chartStats = useMemo(() => {
     const counts = { pending: 0, booked: 0, delivered: 0, cancelled: 0 };
+    const dayKeys: string[] = [];
+    const labels: string[] = [];
+    const dayTotals: Record<string, number> = {};
+
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - i);
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      dayKeys.push(key);
+      dayTotals[key] = 0;
+      labels.push(i === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short" }));
+    }
+
     orders.forEach((o) => {
       if (o.status === "booked") counts.booked++;
       else if (o.status === "delivered") counts.delivered++;
       else if (o.status === "cancelled") counts.cancelled++;
       else counts.pending++;
+
+      if (o.status !== "cancelled") {
+        const od = new Date(o.created_at);
+        const key = `${od.getFullYear()}-${od.getMonth()}-${od.getDate()}`;
+        if (key in dayTotals) dayTotals[key] += Number(o.cod_amount || 0);
+      }
     });
+
     const total = Math.max(1, orders.length);
-    const revBase = [4200, 6100, 5400, 8200, 7600, 9100];
-    const todayCod = orders.reduce((s, o) => s + (o.status !== "cancelled" ? o.cod_amount : 0), 0);
-    const bars = [...revBase, todayCod || 0];
-    const labels = ["6d", "5d", "4d", "3d", "2d", "Yest", "Today"];
+    const bars = dayKeys.map((k) => dayTotals[k]);
     const maxVal = Math.max(1000, ...bars);
     return { counts, total, bars, labels, maxVal };
   }, [orders]);
@@ -619,6 +756,33 @@ export default function AdminDashboard() {
             </div>
           </section>
 
+          {selectedIds.length > 0 && (
+            <div className="animate-modal flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs">
+              <div className="flex items-center gap-3">
+                <span className="font-semibold text-[var(--ink)]">{selectedIds.length} orders selected</span>
+                <button type="button" onClick={() => setSelectedIds([])} className="text-[var(--muted)] underline hover:text-[var(--ink)]">
+                  Clear
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={bulkBooking}
+                  onClick={bulkBookSelected}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" /> {bulkBooking ? "Booking..." : "Book Selected Courier"}
+                </button>
+                <Link
+                  href={`/admin/orders/bulk-print?ids=${selectedIds.join(",")}`}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3 font-semibold text-[var(--bg)] hover:opacity-90"
+                >
+                  <Printer className="h-3.5 w-3.5" /> Print Selected Labels
+                </Link>
+              </div>
+            </div>
+          )}
+
           {loading ? (
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
               Loading orders...
@@ -634,10 +798,19 @@ export default function AdminDashboard() {
                 {filtered.map((o) => (
                   <div key={o.id} className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="tabular-nums font-mono text-xs font-semibold text-[var(--ink)]">{o.invoice_no}</p>
-                        <p className="text-xs font-medium text-emerald-500">{o.business_name}</p>
-                        <p className="mt-0.5 text-xs font-semibold text-[var(--ink)]">{o.product_name} &times; {o.quantity}</p>
+                      <div className="flex items-start gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(o.id)}
+                          onChange={() => toggleSelect(o.id)}
+                          className="mt-0.5 h-4 w-4 accent-emerald-500"
+                          aria-label={`Select ${o.invoice_no}`}
+                        />
+                        <div>
+                          <p className="tabular-nums font-mono text-xs font-semibold text-[var(--ink)]">{o.invoice_no}</p>
+                          <p className="text-xs font-medium text-emerald-500">{o.business_name}</p>
+                          <p className="mt-0.5 text-xs font-semibold text-[var(--ink)]">{o.product_name} &times; {o.quantity}</p>
+                        </div>
                       </div>
                       <span className={`rounded-md px-2 py-0.5 text-xs font-semibold capitalize ${STATUS_BADGE[o.status]}`}>
                         {o.status}
@@ -682,13 +855,22 @@ export default function AdminDashboard() {
                         WhatsApp (BN)
                       </a>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => deleteOrder(o)}
-                      className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/15 text-xs font-semibold text-red-400 hover:bg-red-500/25"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" /> Delete Order
-                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(o)}
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-xs font-semibold text-[var(--ink)] hover:opacity-80"
+                      >
+                        <Pencil className="h-3.5 w-3.5" /> Edit Order
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteOrder(o)}
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/15 text-xs font-semibold text-red-400 hover:bg-red-500/25"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Delete Order
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -698,6 +880,15 @@ export default function AdminDashboard() {
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)]">
                     <tr>
+                      <th className="w-10 px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={filtered.length > 0 && filtered.every((o) => selectedIds.includes(o.id))}
+                          onChange={toggleSelectAll}
+                          className="h-4 w-4 accent-emerald-500"
+                          aria-label="Select all orders"
+                        />
+                      </th>
                       <th className="px-4 py-3 font-semibold">Invoice &amp; Product</th>
                       <th className="px-4 py-3 font-semibold">Customer &amp; Fraud Risk</th>
                       <th className="px-4 py-3 font-semibold">Advance / COD</th>
@@ -709,6 +900,15 @@ export default function AdminDashboard() {
                   <tbody className="divide-y divide-[var(--border)]">
                     {filtered.map((o) => (
                       <tr key={o.id} className="hover:bg-[var(--surface-2)]/60">
+                        <td className="px-4 py-3">
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.includes(o.id)}
+                            onChange={() => toggleSelect(o.id)}
+                            className="h-4 w-4 accent-emerald-500"
+                            aria-label={`Select ${o.invoice_no}`}
+                          />
+                        </td>
                         <td className="px-4 py-3">
                           <p className="tabular-nums font-mono font-semibold text-[var(--ink)]">{o.invoice_no}</p>
                           <p className="text-xs font-medium text-emerald-500">{o.business_name}</p>
@@ -781,6 +981,14 @@ export default function AdminDashboard() {
                             </Link>
                             <button
                               type="button"
+                              onClick={() => openEditModal(o)}
+                              aria-label={`Edit ${o.invoice_no}`}
+                              className="inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-1.5 text-[var(--ink)] transition hover:opacity-80"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => deleteOrder(o)}
                               aria-label={`Delete ${o.invoice_no}`}
                               className="inline-flex items-center justify-center rounded-lg border border-red-500/30 bg-red-500/15 p-1.5 text-red-400 transition hover:bg-red-500/25"
@@ -802,7 +1010,9 @@ export default function AdminDashboard() {
           <div className="animate-backdrop fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/65 p-4 backdrop-blur-sm">
             <div className="animate-modal my-auto w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-base font-bold text-[var(--ink)]">Add Inbox Order</h2>
+                <h2 className="font-display text-base font-bold text-[var(--ink)]">
+                  {editingOrderId ? "Edit Order" : "Add Inbox Order"}
+                </h2>
                 <button type="button" onClick={() => setShowInboxModal(false)} className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
                   <X className="h-4 w-4" />
                 </button>
@@ -878,7 +1088,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
                 <button type="submit" className="min-h-[44px] w-full rounded-lg bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-500">
-                  Save Inbox Order
+                  {editingOrderId ? "Save Changes" : "Save Inbox Order"}
                 </button>
               </form>
             </div>
