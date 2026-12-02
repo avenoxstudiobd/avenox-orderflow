@@ -103,7 +103,8 @@ Consignment ID: ${order.consignment_id}
 
 export const createOrderSchema = z.object({
   business_name: z.string().trim().min(2, "Enter business name").max(80),
-  product_name: z.string().trim().min(2, "Enter product name").max(120),
+  product_name: z.string().trim().min(2, "Product name is required").max(120),
+  product_category: z.string().trim().max(60).optional().default("General"),
   unit_price: z.coerce.number().min(0, "Invalid sell price"),
   unit_cost: z.coerce.number().min(0, "Invalid unit cost").default(0),
   quantity: z.coerce.number().int().min(1).max(50).default(1),

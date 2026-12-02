@@ -80,6 +80,7 @@ export async function POST(request: Request) {
         business_name: parsed.data.business_name,
         source: "inbox",
         product_name: parsed.data.product_name,
+        product_category: parsed.data.product_category || "General",
         quantity: parsed.data.quantity,
         unit_price: parsed.data.unit_price,
         unit_cost: parsed.data.unit_cost,

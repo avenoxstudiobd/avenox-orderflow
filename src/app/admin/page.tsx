@@ -22,6 +22,7 @@ interface OrderRow {
   invoice_no: string;
   business_name: string;
   product_name: string;
+  product_category?: string;
   quantity: number;
   unit_price: number;
   unit_cost: number;
@@ -89,6 +90,8 @@ export default function AdminDashboard() {
 
   const [inBusiness, setInBusiness] = useState(DEFAULTS.businessName);
   const [inProduct, setInProduct] = useState(DEFAULTS.productName);
+  const [inCategory, setInCategory] = useState("General");
+  const [salesCategoryFilter, setSalesCategoryFilter] = useState("All");
   const [inPrice, setInPrice] = useState(DEFAULTS.unitPrice);
   const [inCost, setInCost] = useState(DEFAULTS.unitCost);
   const [inQty, setInQty] = useState(1);
@@ -188,6 +191,7 @@ export default function AdminDashboard() {
   function openNewOrderModal() {
     setEditingOrderId(null);
     setInProduct(DEFAULTS.productName);
+    setInCategory("General");
     setInPrice(DEFAULTS.unitPrice);
     setInCost(DEFAULTS.unitCost);
     setInQty(1);
@@ -204,6 +208,7 @@ export default function AdminDashboard() {
     setEditingOrderId(o.id);
     setInBusiness(o.business_name);
     setInProduct(o.product_name);
+    setInCategory(o.product_category || "General");
     setInPrice(Number(o.unit_price) || 0);
     setInCost(Number(o.unit_cost) || 0);
     setInQty(Number(o.quantity) || 1);
@@ -309,6 +314,7 @@ export default function AdminDashboard() {
         .update({
           business_name: inBusiness.trim(),
           product_name: inProduct.trim(),
+          product_category: inCategory.trim() || "General",
           unit_price: inPrice,
           unit_cost: inCost,
           quantity: inQty,
@@ -340,6 +346,7 @@ export default function AdminDashboard() {
       body: JSON.stringify({
         business_name: inBusiness,
         product_name: inProduct,
+        product_category: inCategory.trim() || "General",
         unit_price: inPrice,
         unit_cost: inCost,
         quantity: inQty,
@@ -430,6 +437,43 @@ export default function AdminDashboard() {
     const maxVal = Math.max(1000, ...bars);
     return { counts, total, bars, labels, maxVal };
   }, [orders]);
+
+  const DEFAULT_CATEGORIES = ["General", "Clothing", "Leather & Bags", "Gadgets", "Cosmetics", "Footwear", "Organic & Food"];
+
+  const productInsights = useMemo(() => {
+    const productSet = new Set<string>();
+    const categorySet = new Set<string>(DEFAULT_CATEGORIES);
+    const map = new Map<string, { name: string; category: string; units: number; orders: number; revenue: number }>();
+
+    orders.forEach((o) => {
+      const name = (o.product_name || "").trim();
+      const cat = (o.product_category || "General").trim() || "General";
+      if (name) productSet.add(name);
+      categorySet.add(cat);
+
+      if (o.status === "cancelled") return;
+      const key = `${name.toLowerCase()}__${cat.toLowerCase()}`;
+      const existing = map.get(key) || { name, category: cat, units: 0, orders: 0, revenue: 0 };
+      existing.units += Number(o.quantity || 1);
+      existing.orders += 1;
+      existing.revenue += Number(o.unit_price || 0) * Number(o.quantity || 1);
+      map.set(key, existing);
+    });
+
+    const allItems = Array.from(map.values()).sort((a, b) => b.units - a.units);
+    const activeCategories = ["All", ...Array.from(new Set(allItems.map((i) => i.category)))];
+    const visibleItems =
+      salesCategoryFilter === "All"
+        ? allItems
+        : allItems.filter((i) => i.category === salesCategoryFilter);
+
+    return {
+      savedProducts: Array.from(productSet),
+      savedCategories: Array.from(categorySet),
+      activeCategories,
+      visibleItems,
+    };
+  }, [orders, salesCategoryFilter]);
 
   async function logout() {
     const supabase = createBrowserSupabase();
@@ -730,6 +774,53 @@ export default function AdminDashboard() {
             </div>
           </section>
 
+          <section className="animate-rise delay-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-display text-sm font-bold text-[var(--ink)]">Product &amp; Category Sales</p>
+                <p className="text-xs text-[var(--muted)]">Active units sold per product (excludes cancelled orders)</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {productInsights.activeCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSalesCategoryFilter(cat)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
+                      salesCategoryFilter === cat
+                        ? "bg-[var(--ink)] text-[var(--bg)]"
+                        : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {productInsights.visibleItems.length === 0 ? (
+              <p className="mt-3 text-xs text-[var(--muted)]">No sold products in this category yet.</p>
+            ) : (
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {productInsights.visibleItems.map((item) => (
+                  <div
+                    key={`${item.name}-${item.category}`}
+                    className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <p className="truncate text-xs font-semibold text-[var(--ink)]">{item.name}</p>
+                      <p className="mt-0.5 text-[11px] text-emerald-400">{item.category}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-display tabular-nums text-sm font-bold text-[var(--ink)]">{item.units} sold</p>
+                      <p className="tabular-nums text-[11px] text-[var(--muted)]">{formatBdt(item.revenue)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
           <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {["all", "pending", "confirmed", "booked", "delivered", "cancelled"].map((st) => (
@@ -1022,9 +1113,38 @@ export default function AdminDashboard() {
                   <label className="mb-1 block text-xs font-semibold text-[var(--ink)]">Business / Page Name</label>
                   <input required value={inBusiness} onChange={(e) => setInBusiness(e.target.value)} className="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-medium text-[var(--ink)] outline-none focus:border-emerald-500" />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--ink)]">Product Name</label>
-                  <input required value={inProduct} onChange={(e) => setInProduct(e.target.value)} className="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] outline-none focus:border-emerald-500" />
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[var(--ink)]">Product Name</label>
+                    <input
+                      required
+                      list="saved-products-list"
+                      value={inProduct}
+                      onChange={(e) => setInProduct(e.target.value)}
+                      placeholder="Type any product name..."
+                      className="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500"
+                    />
+                    <datalist id="saved-products-list">
+                      {productInsights.savedProducts.map((p) => (
+                        <option key={p} value={p} />
+                      ))}
+                    </datalist>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[var(--ink)]">Product Category</label>
+                    <input
+                      list="saved-categories-list"
+                      value={inCategory}
+                      onChange={(e) => setInCategory(e.target.value)}
+                      placeholder="e.g. Clothing, Gadgets"
+                      className="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500"
+                    />
+                    <datalist id="saved-categories-list">
+                      {productInsights.savedCategories.map((c) => (
+                        <option key={c} value={c} />
+                      ))}
+                    </datalist>
+                  </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
