@@ -15,6 +15,8 @@ import {
 } from "@/lib/validation";
 import { DEFAULTS } from "@/config/product";
 
+const SUPPORT_WHATSAPP = "+8801711383417"; 
+
 interface OrderRow {
   id: string;
   invoice_no: string;
@@ -888,24 +890,52 @@ export default function AdminDashboard() {
             <div className="animate-modal w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="inline-flex rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-400">30-Order Free Limit</span>
+                  <span className="inline-flex rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-400">
+                    30-Order Free Limit
+                  </span>
                   <h2 className="font-display mt-2 text-lg font-bold text-[var(--ink)]">Upgrade to Growth Plan</h2>
-                  <p className="mt-1 text-xs text-[var(--muted)]">You&apos;ve hit the 30-order monthly Starter limit. Subscribe via bKash/Nagad or enter a promo code to unlock unlimited orders.</p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    Unlock unlimited monthly orders, multi-page names &amp; priority support.
+                  </p>
                 </div>
-                <button type="button" onClick={() => setShowSubscribeModal(false)} className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+                <button
+                  type="button"
+                  onClick={() => setShowSubscribeModal(false)}
+                  className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+
+              <div className="mt-4 space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
                 <div className="flex items-baseline justify-between">
                   <span className="text-xs font-semibold uppercase text-emerald-400">Growth Shop</span>
-                  <span className="tabular-nums text-xl font-bold text-[var(--ink)]">৳499 <span className="text-xs font-normal text-[var(--muted)]">/ month</span></span>
+                  <span className="font-display tabular-nums text-xl font-bold text-[var(--ink)]">
+                    ৳499 <span className="text-xs font-normal text-[var(--muted)]">/ month</span>
+                  </span>
                 </div>
-                <p className="mt-1.5 text-xs text-[var(--ink)]">Send ৳499 via bKash / Nagad and message Avenox Studio with your email for instant activation.</p>
+                <p className="text-xs text-[var(--muted)]">
+                  Message Avenox Studio on WhatsApp to activate your Growth Plan in minutes.
+                </p>
+                <a
+                  href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(
+                    `Assalamu Alaikum Avenox Studio! I want to upgrade my shop "${shopName}" to the Growth Plan (৳499/month).`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                >
+                  Upgrade via WhatsApp &rarr;
+                </a>
               </div>
+
               <form onSubmit={applyPromoCode} className="mt-4 space-y-2.5 border-t border-[var(--border)] pt-4">
                 <label className="block text-xs font-semibold text-[var(--ink)]">Have a Promo Code?</label>
-                {promoError && <div className="rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs text-red-400">{promoError}</div>}
+                {promoError && (
+                  <div className="rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs text-red-400">
+                    {promoError}
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <input
                     value={promoCode}
@@ -913,7 +943,10 @@ export default function AdminDashboard() {
                     placeholder="Enter promo code"
                     className="min-h-[42px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 font-mono text-xs uppercase text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500"
                   />
-                  <button type="submit" className="min-h-[42px] rounded-lg bg-[var(--ink)] px-4 text-xs font-semibold text-[var(--bg)] transition hover:opacity-90">
+                  <button
+                    type="submit"
+                    className="min-h-[42px] rounded-lg bg-[var(--ink)] px-4 text-xs font-semibold text-[var(--bg)] transition hover:opacity-90"
+                  >
                     Apply Code
                   </button>
                 </div>
