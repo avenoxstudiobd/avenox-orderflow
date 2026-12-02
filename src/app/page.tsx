@@ -114,12 +114,21 @@ export default function HomePage() {
           <div className="card-lift flex flex-col justify-between rounded-xl border border-white/25 bg-[#18181B] p-7">
             <div>
               <p className="font-mono text-xs uppercase text-emerald-400">Growth Shop</p>
-              <p className="font-display tabular-nums mt-3 text-4xl font-bold">৳499 <span className="text-xs font-normal text-zinc-400">/ month via bKash / Nagad</span></p>
-              <p className="mt-3 text-xs text-zinc-400">Unlimited orders, multiple page names, live webhook sync, and promo code instant activation.</p>
+              <p className="font-display tabular-nums mt-3 text-4xl font-bold">
+                ৳499 <span className="text-xs font-normal text-zinc-400">/ month</span>
+              </p>
+              <p className="mt-3 text-xs text-zinc-400">
+                Unlimited orders, multiple page names, live webhook sync, and instant WhatsApp or promo code activation.
+              </p>
             </div>
-            <Link href="/login?mode=signup" className="mt-7 inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-white text-xs font-semibold text-zinc-950 hover:bg-zinc-200">
-              Start free, upgrade at 30 orders
-            </Link>
+            <a
+              href="https://wa.me/8801711383417?text=Assalamu%20Alaikum%20Avenox%20Studio!%20I%20want%20to%20activate%20the%20Growth%20Shop%20plan%20(%E0%A7%B3499%2Fmonth)."
+              target="_blank"
+              rel="noreferrer"
+              className="mt-7 inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-white text-xs font-semibold text-zinc-950 hover:bg-zinc-200"
+            >
+              Upgrade via WhatsApp &rarr;
+            </a>
           </div>
         </div>
       </section>
