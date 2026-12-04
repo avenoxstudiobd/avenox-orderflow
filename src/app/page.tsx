@@ -196,7 +196,6 @@ export default function HomePage() {
 
           <nav className="hidden items-center gap-6 text-xs font-medium text-zinc-400 lg:flex">
             <a href="#features" className="hover:text-white">{t.nav.features}</a>
-            <a href="#mobile" className="hover:text-white">{t.nav.mobile}</a>
             <a href="#how-it-works" className="hover:text-white">{t.nav.how}</a>
             <a href="#pricing" className="hover:text-white">{t.nav.pricing}</a>
             <a href="#faq" className="hover:text-white">{t.nav.faq}</a>
