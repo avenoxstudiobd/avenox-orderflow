@@ -18,8 +18,8 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 
-const SUPPORT_WHATSAPP = "8801700000000"; // Replace with your WhatsApp (88 + 11 digits, no +)
-const CONTACT_EMAIL = "support@avenoxstudio.com"; // Replace with your real email
+const MESSENGER_URL = "https://www.facebook.com/avenoxstudiobd/"; // Paste your Facebook Page / m.me link here
+const CONTACT_EMAIL = "avenoxstudiobd@gmail.com";
 
 const BRANDS = [
   "DHAKA LEATHER CO",
@@ -86,10 +86,10 @@ const COPY = {
     growthBadge: "সবচেয়ে জনপ্রিয়",
     growthTitle: "Growth Shop",
     growthDesc: "ব্যস্ত এফ-কমার্স ও একাধিক ফেসবুক পেজের জন্য আনলিমিটেড।",
-    growthCta: "WhatsApp-এ আপগ্রেড করুন →",
+    growthCta: "Messenger-এ আপগ্রেড করুন →",
     growthList: ["আনলিমিটেড মাসিক অর্ডার", "একাধিক ফেসবুক পেজ ও বিজনেস নাম", "লাইভ কুরিয়ার স্ট্যাটাস ওয়েবুক সিঙ্ক", "প্রমো কোডে ইনস্ট্যান্ট অ্যাক্টিভেশন", "প্রায়োরিটি WhatsApp সাপোর্ট (ঢাকা)"],
     customBanner: "কোনো প্রশ্ন আছে বা ডেমো দেখতে চান? সরাসরি আমাদের সাথে কথা বলুন।",
-    waBtn: "WhatsApp-এ কথা বলুন",
+    waBtn: "Messenger-এ কথা বলুন",
     faqTag: "সাধারণ প্রশ্ন",
     faqTitle: "আপনার মনের সব প্রশ্নের উত্তর",
     faqs: [
@@ -156,10 +156,10 @@ const COPY = {
     growthBadge: "Most Popular",
     growthTitle: "Growth Shop",
     growthDesc: "Unlimited scale for busy F-commerce brands and multi-page sellers.",
-    growthCta: "Upgrade via WhatsApp →",
-    growthList: ["Unlimited monthly orders", "Multiple Facebook page / business names", "Live courier status webhook sync", "Instant promo code activation", "Priority WhatsApp support (Dhaka)"],
+    growthCta: "Upgrade via Messenger →",
+    growthList: ["Unlimited monthly orders", "Multiple Facebook page / business names", "Live courier status webhook sync", "Instant promo code activation", "Priority Messenger support (Dhaka)"],
     customBanner: "Have questions or want a quick walkthrough? Chat with us directly.",
-    waBtn: "Chat on WhatsApp",
+    waBtn: "Chat on Messenger",
     faqTag: "FAQ",
     faqTitle: "Common questions answered",
     faqs: [
@@ -167,7 +167,7 @@ const COPY = {
       { q: "Does my COD payout go through Avenox Studio?", a: "Never. Each seller connects their own private Courier Merchant API key in Settings, so all COD cash settles directly from your courier into your own bank or mobile wallet." },
       { q: "Is the delivery charge counted as my sales revenue?", a: "No. Delivery fees (৳70/৳130) are included in the COD amount collected from the buyer, but once marked Delivered, your Revenue and Net Profit only count your actual product sell price." },
       { q: "Can any other shop see my orders or Google Sheet?", a: "No. Every merchant's orders and credentials are isolated via database Row Level Security, and Google Sheets auto-sync writes exclusively to your own private sheet on your own Google Drive." },
-      { q: "How do I upgrade to the Growth Shop plan (৳499/mo)?", a: "Click 'Upgrade via WhatsApp' from your dashboard or this page to message Avenox Studio — we activate your unlimited plan within minutes (or unlock instantly if you have a promo code)." },
+      { q: "How do I upgrade to the Growth Shop plan (৳499/mo)?", a: "Click 'Upgrade via Messenger' from your dashboard or this page to message Avenox Studio — we activate your unlimited plan within minutes (or unlock instantly if you have a promo code)." },
       { q: "Do you sell merchant data or train AI on our orders?", a: "Never. Your customer phone numbers, addresses, and sales metrics are strictly yours — never sold, shared, or used for AI training." },
     ],
     finalTitle: "Upgrade your F-commerce dispatch today",
@@ -176,13 +176,11 @@ const COPY = {
 };
 
 export default function HomePage() {
-  const [lang, setLang] = useState<Lang>("bn");
+  const [lang, setLang] = useState<Lang>("en");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const t = COPY[lang];
 
-  const waUpgradeUrl = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(
-    "Assalamu Alaikum Avenox Studio! I want to know more / activate the Growth Shop plan (৳499/month) for Avenox OrderFlow."
-  )}`;
+  const waUpgradeUrl = MESSENGER_URL;
 
   return (
     <div className="min-h-screen bg-[#050507] text-[#F5F5F7]">
@@ -209,17 +207,17 @@ export default function HomePage() {
             <div className="inline-flex rounded-lg border border-white/15 bg-[#0B0D10] p-0.5 text-[11px] font-semibold">
               <button
                 type="button"
-                onClick={() => setLang("bn")}
-                className={`rounded-md px-2 py-1 transition ${lang === "bn" ? "bg-white text-zinc-950" : "text-zinc-400 hover:text-white"}`}
-              >
-                বাংলা
-              </button>
-              <button
-                type="button"
                 onClick={() => setLang("en")}
                 className={`rounded-md px-2 py-1 transition ${lang === "en" ? "bg-white text-zinc-950" : "text-zinc-400 hover:text-white"}`}
               >
                 EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("bn")}
+                className={`rounded-md px-2 py-1 transition ${lang === "bn" ? "bg-white text-zinc-950" : "text-zinc-400 hover:text-white"}`}
+              >
+                বাংলা
               </button>
             </div>
             <Link href="/login" className="hidden px-3 py-2 text-xs font-medium text-zinc-200 hover:text-white sm:inline-block">
