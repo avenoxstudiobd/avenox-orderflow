@@ -82,6 +82,17 @@ export default function AdminDashboard() {
   const [shopName, setShopName] = useState(DEFAULTS.businessName);
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [showAccountModal, setShowAccountModal] = useState(false);
+  const [accountDetails, setAccountDetails] = useState({
+    email: "",
+    phone: "",
+    address: "",
+    hasCourierKey: false,
+    hasGoogleSheet: false,
+    joinedAt: "",
+  });
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkBooking, setBulkBooking] = useState(false);
@@ -116,9 +127,21 @@ export default function AdminDashboard() {
       .order("created_at", { ascending: false })
       .limit(200);
     if (!error && data) setOrders(data as OrderRow[]);
-    const { data: merchant } = await supabase.from("merchants").select("plan, shop_name").maybeSingle();
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: merchant } = await supabase
+      .from("merchants")
+      .select("plan, shop_name, shop_phone, shop_address, steadfast_api_key, google_sheet_webhook_url, created_at")
+      .maybeSingle();
     if (merchant?.plan === "growth") setPlan("growth");
     if (merchant?.shop_name) setShopName(merchant.shop_name);
+    setAccountDetails({
+      email: user?.email || "",
+      phone: merchant?.shop_phone || "Not set",
+      address: merchant?.shop_address || "Not set",
+      hasCourierKey: Boolean(merchant?.steadfast_api_key),
+      hasGoogleSheet: Boolean(merchant?.google_sheet_webhook_url),
+      joinedAt: merchant?.created_at ? new Date(merchant.created_at).toLocaleDateString("en-GB") : "",
+    });
     setLoading(false);
   }
 
@@ -481,6 +504,32 @@ export default function AdminDashboard() {
     router.push("/login");
   }
 
+  async function handleDeleteAccount() {
+    if (deleteConfirmText.trim().toUpperCase() !== "DELETE") {
+      showToast('Type "DELETE" to confirm');
+      return;
+    }
+    setDeletingAccount(true);
+    try {
+      const res = await fetch("/api/account/delete", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: deleteConfirmText }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || "Could not delete account");
+        setDeletingAccount(false);
+        return;
+      }
+      router.push("/");
+      router.refresh();
+    } catch {
+      showToast("Network error while deleting account");
+      setDeletingAccount(false);
+    }
+  }
+
   return (
     <div className="flex min-h-screen bg-[var(--bg)] text-[var(--ink)]">
       <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[var(--border)] bg-[var(--surface)] md:flex">
@@ -542,10 +591,17 @@ export default function AdminDashboard() {
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--ink)] text-[var(--bg)] md:hidden">
                 <BrandLogo className="h-5 w-5" />
               </span>
-              <div className="min-w-0 md:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteConfirmText("");
+                  setShowAccountModal(true);
+                }}
+                className="min-w-0 text-left md:hidden"
+              >
                 <p className="text-[11px] font-medium leading-none text-[var(--muted)]">Welcome,</p>
                 <p className="font-display truncate text-sm font-bold text-[var(--ink)]">{shopName}</p>
-              </div>
+              </button>
               <div className="hidden md:block">
                 <p className="font-display text-sm font-bold text-[var(--ink)]">Avenox OrderFlow</p>
                 <p className="text-xs text-[var(--muted)]">Seller Dispatch &amp; Net Profit</p>
@@ -554,9 +610,16 @@ export default function AdminDashboard() {
 
             {/* Right: Actions */}
             <div className="relative flex shrink-0 items-center gap-2">
-              <span className="hidden items-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs font-medium text-[var(--muted)] lg:inline-flex">
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteConfirmText("");
+                  setShowAccountModal(true);
+                }}
+                className="hidden items-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs font-medium text-[var(--muted)] transition hover:border-emerald-500/40 hover:text-[var(--ink)] lg:inline-flex"
+              >
                 Hello, <strong className="ml-1 font-semibold text-[var(--ink)]">{shopName}</strong>
-              </span>
+              </button>
               <button
                 type="button"
                 onClick={() => (plan === "growth" ? showToast("Growth Plan · Unlimited active") : setShowSubscribeModal(true))}
@@ -1281,6 +1344,99 @@ export default function AdminDashboard() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {showAccountModal && (
+          <div className="animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+            <div className="animate-modal w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400">
+                    {plan === "growth" ? "Growth Plan · Unlimited" : `Starter Plan · ${orders.length}/30`}
+                  </span>
+                  <h2 className="font-display mt-2 text-lg font-bold text-[var(--ink)]">{shopName}</h2>
+                  <p className="text-xs text-[var(--muted)]">{accountDetails.email}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAccountModal(false)}
+                  className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3.5 text-xs">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--muted)]">Hotline</span>
+                  <span className="tabular-nums font-medium text-[var(--ink)]">{accountDetails.phone}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--muted)]">Pickup Address</span>
+                  <span className="max-w-[200px] truncate text-right font-medium text-[var(--ink)]">{accountDetails.address}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--muted)]">Courier API</span>
+                  <span className={accountDetails.hasCourierKey ? "font-semibold text-emerald-400" : "text-[var(--muted)]"}>
+                    {accountDetails.hasCourierKey ? "Connected" : "Not connected"}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--muted)]">Google Sheets Sync</span>
+                  <span className={accountDetails.hasGoogleSheet ? "font-semibold text-emerald-400" : "text-[var(--muted)]"}>
+                    {accountDetails.hasGoogleSheet ? "Connected" : "Not connected"}
+                  </span>
+                </div>
+                {accountDetails.joinedAt && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[var(--muted)]">Member Since</span>
+                    <span className="tabular-nums text-[var(--ink)]">{accountDetails.joinedAt}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <Link
+                  href="/admin/settings"
+                  onClick={() => setShowAccountModal(false)}
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-xs font-semibold text-[var(--ink)] hover:opacity-85"
+                >
+                  Edit Shop Settings
+                </Link>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[var(--border)] px-4 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]"
+                >
+                  Sign Out
+                </button>
+              </div>
+
+              {/* Danger Zone: Delete Account */}
+              <div className="mt-5 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
+                <p className="text-xs font-bold text-red-400">Danger Zone &mdash; Delete Account</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted)]">
+                  Permanently deletes your account, shop settings, and all saved orders. Type <strong className="text-[var(--ink)]">DELETE</strong> below to confirm.
+                </p>
+                <div className="mt-2.5 flex gap-2">
+                  <input
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="Type DELETE"
+                    className="min-h-[38px] flex-1 rounded-lg border border-red-500/30 bg-[var(--surface)] px-3 font-mono text-xs uppercase text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-red-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={deletingAccount || deleteConfirmText.trim().toUpperCase() !== "DELETE"}
+                    onClick={handleDeleteAccount}
+                    className="min-h-[38px] rounded-lg bg-red-600 px-3.5 text-xs font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {deletingAccount ? "Deleting..." : "Delete Account"}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}
