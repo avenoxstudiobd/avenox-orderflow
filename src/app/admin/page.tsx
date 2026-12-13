@@ -99,7 +99,7 @@ export default function AdminDashboard() {
   const [promoCode, setPromoCode] = useState("");
   const [promoError, setPromoError] = useState<string | null>(null);
 
-  const [inBusiness, setInBusiness] = useState(DEFAULTS.businessName);
+  const [inBusiness, setInBusiness] = useState("");
   const [inProduct, setInProduct] = useState(DEFAULTS.productName);
   const [inCategory, setInCategory] = useState("General");
   const [salesCategoryFilter, setSalesCategoryFilter] = useState("All");
@@ -124,25 +124,41 @@ export default function AdminDashboard() {
     const { data, error } = await supabase
       .from("orders")
       .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (!error && data) setOrders(data as OrderRow[]);
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data: merchant } = await supabase
-      .from("merchants")
-      .select("plan, shop_name, shop_phone, shop_address, steadfast_api_key, google_sheet_webhook_url, created_at")
-      .maybeSingle();
-    if (merchant?.plan === "growth") setPlan("growth");
-    if (merchant?.shop_name) setShopName(merchant.shop_name);
-    setAccountDetails({
-      email: user?.email || "",
-      phone: merchant?.shop_phone || "Not set",
-      address: merchant?.shop_address || "Not set",
-      hasCourierKey: Boolean(merchant?.steadfast_api_key),
-      hasGoogleSheet: Boolean(merchant?.google_sheet_webhook_url),
-      joinedAt: merchant?.created_at ? new Date(merchant.created_at).toLocaleDateString("en-GB") : "",
-    });
+      .order("created_at", { ascending: false });
+    if (error) {
+      showToast(error.message || "Could not load orders");
+    } else {
+      setOrders((data || []) as OrderRow[]);
+    }
     setLoading(false);
+  }
+
+  async function loadMerchant() {
+    const supabase = createBrowserSupabase();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    let { data: merchant } = await supabase
+      .from("merchants")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!merchant) {
+      const metaShop = (user.user_metadata?.shop_name as string | undefined)?.trim() || "My Shop";
+      const { data: created } = await supabase
+        .from("merchants")
+        .upsert({ user_id: user.id, shop_name: metaShop, plan: "starter" }, { onConflict: "user_id" })
+        .select("*")
+        .maybeSingle();
+      merchant = created || { plan: "starter", shop_name: metaShop };
+    }
+
+    setPlan(merchant.plan === "growth" ? "growth" : "starter");
+    const resolvedShop = merchant.shop_name?.trim() || "My Shop";
+    setShopName(resolvedShop);
+    setInBusiness(resolvedShop);
+    try { localStorage.setItem("avenox_last_business", resolvedShop); } catch {}
   }
 
   useEffect(() => {
@@ -151,6 +167,7 @@ export default function AdminDashboard() {
       if (saved) setInBusiness(saved);
     } catch {}
     loadOrders();
+    loadMerchant();
   }, []);
 
   const filtered = useMemo(() => {
@@ -499,6 +516,7 @@ export default function AdminDashboard() {
   }, [orders, salesCategoryFilter]);
 
   async function logout() {
+    try { localStorage.removeItem("avenox_last_business"); } catch {}
     const supabase = createBrowserSupabase();
     await supabase.auth.signOut();
     router.push("/login");

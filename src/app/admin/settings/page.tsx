@@ -24,7 +24,7 @@ const GOOGLE_APPS_SCRIPT = `function doPost(e) {
 }`;
 
 export default function SettingsPage() {
-  const [shopName, setShopName] = useState("Avenox Essentials");
+  const [shopName, setShopName] = useState("");
   const [shopPhone, setShopPhone] = useState("01700000000");
   const [shopAddress, setShopAddress] = useState("Dhaka, Bangladesh");
   const [apiKey, setApiKey] = useState("");
@@ -50,6 +50,9 @@ export default function SettingsPage() {
         setSecretKey(data.steadfast_secret_key || "");
         setWebhookToken(data.webhook_token || "");
         setSheetWebhookUrl(data.google_sheet_webhook_url || "");
+      }
+      else if (user.user_metadata?.shop_name) {
+        setShopName(String(user.user_metadata.shop_name));
       }
     })();
   }, []);
