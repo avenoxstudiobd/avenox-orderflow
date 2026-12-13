@@ -233,6 +233,17 @@ function AuthForm() {
       const name = shopName.trim() || "My Shop";
       const baseSlug = slugifyShop(shopSlug || name) || `shop-${Date.now().toString().slice(-4)}`;
 
+      const checkRes = await fetch("/api/auth/check-availability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shopName: name, shopSlug: baseSlug }),
+      });
+      const checkData = await checkRes.json().catch(() => ({}));
+      if (!checkRes.ok) {
+        setError(checkData.error || "Business name or Shop ID is already taken.");
+        return;
+      }
+
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
@@ -266,19 +277,9 @@ function AuthForm() {
           { onConflict: "user_id" }
         );
 
-        // If another merchant already took that Shop ID, append 4 chars from user_id
         if (upsertErr?.code === "23505") {
-          finalSlug = `${baseSlug}-${data.user.id.slice(0, 4)}`;
-          await supabase.from("merchants").upsert(
-            {
-              user_id: data.user.id,
-              shop_name: name,
-              shop_slug: finalSlug,
-              plan: "starter",
-              terms_accepted_at: new Date().toISOString(),
-            },
-            { onConflict: "user_id" }
-          );
+          setError("This Business Name or Shop ID is already taken. Please choose another.");
+          return;
         }
 
         try {
