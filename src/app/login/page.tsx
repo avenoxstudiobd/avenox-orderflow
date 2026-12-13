@@ -92,7 +92,17 @@ function AuthForm() {
 
   useEffect(() => {
     setIsLight(document.documentElement.classList.contains("light"));
-    if (params.get("mode") === "signup") setMode("signup");
+    const m = params.get("mode");
+    if (m === "signup") setMode("signup");
+    if (m === "reset") setMode("reset");
+
+    const code = params.get("code");
+    if (code) {
+      const supabase = createBrowserSupabase();
+      supabase.auth.getSession().then(({ data }) => {
+        if (!data.session) supabase.auth.exchangeCodeForSession(code);
+      });
+    }
   }, [params]);
 
   useEffect(() => {
@@ -186,7 +196,7 @@ function AuthForm() {
 
       if (mode === "forgot") {
         const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: `${window.location.origin}/login`,
+          redirectTo: `${window.location.origin}/login?mode=reset`,
         });
         if (resetErr) {
           setError(resetErr.message);
