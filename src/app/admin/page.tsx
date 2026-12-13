@@ -15,7 +15,7 @@ import {
 } from "@/lib/validation";
 import { DEFAULTS } from "@/config/product";
 
-const SUPPORT_WHATSAPP = "+8801711383417"; 
+const SUPPORT_WHATSAPP = "8801711383417"; 
 
 interface OrderRow {
   id: string;
@@ -79,12 +79,13 @@ export default function AdminDashboard() {
 
   const [showInboxModal, setShowInboxModal] = useState(false);
   const [plan, setPlan] = useState<"starter" | "growth">("starter");
-  const [shopName, setShopName] = useState(DEFAULTS.businessName);
+  const [shopName, setShopName] = useState("");
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [accountDetails, setAccountDetails] = useState({
     email: "",
+    shopSlug: "",
     phone: "",
     address: "",
     hasCourierKey: false,
@@ -146,18 +147,30 @@ export default function AdminDashboard() {
 
     if (!merchant) {
       const metaShop = (user.user_metadata?.shop_name as string | undefined)?.trim() || "My Shop";
+      const metaSlug =
+        (user.user_metadata?.shop_slug as string | undefined)?.trim() ||
+        `${metaShop.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "shop"}-${user.id.slice(0, 4)}`;
       const { data: created } = await supabase
         .from("merchants")
-        .upsert({ user_id: user.id, shop_name: metaShop, plan: "starter" }, { onConflict: "user_id" })
+        .upsert({ user_id: user.id, shop_name: metaShop, shop_slug: metaSlug, plan: "starter" }, { onConflict: "user_id" })
         .select("*")
         .maybeSingle();
-      merchant = created || { plan: "starter", shop_name: metaShop };
+      merchant = created || { plan: "starter", shop_name: metaShop, shop_slug: metaSlug };
     }
 
     setPlan(merchant.plan === "growth" ? "growth" : "starter");
     const resolvedShop = merchant.shop_name?.trim() || "My Shop";
     setShopName(resolvedShop);
     setInBusiness(resolvedShop);
+    setAccountDetails({
+      email: user.email || "",
+      shopSlug: merchant.shop_slug || "—",
+      phone: merchant.shop_phone || "Not set",
+      address: merchant.shop_address || "Not set",
+      hasCourierKey: Boolean(merchant.steadfast_api_key && merchant.steadfast_secret_key),
+      hasGoogleSheet: Boolean(merchant.google_sheet_webhook_url),
+      joinedAt: user.created_at ? new Date(user.created_at).toLocaleDateString() : "",
+    });
     try { localStorage.setItem("avenox_last_business", resolvedShop); } catch {}
   }
 
@@ -649,7 +662,7 @@ export default function AdminDashboard() {
               {/* Single-line Add Inbox Order button */}
               <button
                 type="button"
-                onClick={() => (plan !== "growth" && orders.length >= 30 ? setShowSubscribeModal(true) : setShowInboxModal(true))}
+                onClick={() => (plan !== "growth" && orders.length >= 30 ? setShowSubscribeModal(true) : openNewOrderModal())}
                 className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-500 md:min-h-[40px]"
               >
                 <Plus className="h-4 w-4 shrink-0" />
@@ -1330,7 +1343,7 @@ export default function AdminDashboard() {
                 </p>
                 <a
                   href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(
-                    `Assalamu Alaikum Avenox Studio! I want to upgrade my shop "${shopName}" to the Growth Plan (৳499/month).`
+                    `Assalamu Alaikum Avenox Studio! I want to upgrade my shop "${shopName}" (Shop ID: ${accountDetails.shopSlug}) to the Growth Plan (৳499/month).`
                   )}`}
                   target="_blank"
                   rel="noreferrer"
@@ -1387,6 +1400,10 @@ export default function AdminDashboard() {
               </div>
 
               <div className="mt-4 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3.5 text-xs">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--muted)]">Shop ID</span>
+                  <span className="font-mono font-semibold text-emerald-400">{accountDetails.shopSlug}</span>
+                </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-[var(--muted)]">Hotline</span>
                   <span className="tabular-nums font-medium text-[var(--ink)]">{accountDetails.phone}</span>
