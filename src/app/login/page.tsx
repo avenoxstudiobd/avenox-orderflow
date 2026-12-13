@@ -16,15 +16,27 @@ function AuthForm() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [signupModal, setSignupModal] = useState<"instant" | "confirm_email" | null>(null);
+  const [signupModal, setSignupModal] = useState<{
+    type: "instant" | "confirm_email";
+    email: string;
+    shopName: string;
+  } | null>(null);
 
   useEffect(() => {
     if (params.get("mode") === "signup") setMode("signup");
   }, [params]);
 
+  function resetForm() {
+    setShopName("");
+    setEmail("");
+    setPassword("");
+    setAcceptedTerms(false);
+    setError(null);
+  }
+
   function switchMode(next: "signin" | "signup") {
     setMode(next);
-    setError(null);
+    resetForm();
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -86,11 +98,13 @@ function AuthForm() {
         try {
           localStorage.setItem("avenox_last_business", name);
         } catch {}
-        setSignupModal("instant");
+        resetForm();
+        setSignupModal({ type: "instant", email: cleanEmail, shopName: name });
         return;
       }
 
-      setSignupModal("confirm_email");
+      resetForm();
+      setSignupModal({ type: "confirm_email", email: cleanEmail, shopName: name });
     } catch {
       setError("Network error. Please check your connection and try again.");
     } finally {
@@ -148,7 +162,7 @@ function AuthForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+        <form key={mode} onSubmit={handleSubmit} autoComplete="off" className="mt-4 space-y-3.5">
           {mode === "signup" && (
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink)]">
@@ -239,26 +253,26 @@ function AuthForm() {
             </div>
 
             <h2 className="font-display text-lg font-bold text-[var(--ink)]">
-              {signupModal === "instant" ? "Sign Up Complete!" : "Account Created!"}
+              {signupModal.type === "instant" ? "Sign Up Complete!" : "Account Created!"}
             </h2>
 
             <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
-              {signupModal === "instant" ? (
+              {signupModal.type === "instant" ? (
                 <>
                   Welcome to Avenox OrderFlow,{" "}
-                  <span className="font-semibold text-[var(--ink)]">{shopName.trim() || "My Shop"}</span>. Your
-                  dashboard is ready.
+                  <span className="font-semibold text-[var(--ink)]">{signupModal.shopName}</span>. Your dashboard is
+                  ready.
                 </>
               ) : (
                 <>
                   We sent a confirmation link to{" "}
-                  <span className="font-semibold text-[var(--ink)]">{email.trim()}</span>. Open your inbox (or
+                  <span className="font-semibold text-[var(--ink)]">{signupModal.email}</span>. Open your inbox (or
                   Spam folder) and click the link to activate your account, then sign in.
                 </>
               )}
             </p>
 
-            {signupModal === "instant" ? (
+            {signupModal.type === "instant" ? (
               <button
                 type="button"
                 onClick={() => {
