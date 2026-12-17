@@ -94,7 +94,10 @@ function AuthForm() {
     setIsLight(document.documentElement.classList.contains("light"));
     const m = params.get("mode");
     if (m === "signup") setMode("signup");
-    if (m === "reset") setMode("reset");
+    if (params.get("error") === "reset_expired") {
+      setError("This reset link expired or was already used. Please request a new one.");
+    }
+
 
     const code = params.get("code");
     if (code) {
@@ -196,8 +199,9 @@ function AuthForm() {
 
       if (mode === "forgot") {
         const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: `${window.location.origin}/login?mode=reset`,
+          redirectTo: `${window.location.origin}/auth/callback?next=/login?mode=reset`,
         });
+
         if (resetErr) {
           setError(resetErr.message);
           return;
