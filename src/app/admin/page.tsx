@@ -120,6 +120,7 @@ export default function AdminDashboard() {
     delivered: number;
     cancelled: number;
     action?: string;
+    couriers?: Array<{ name: string; total: number; delivered: number; cancelled: number }>;
   } | null>(null);
 
 
@@ -285,7 +286,9 @@ export default function AdminDashboard() {
           delivered: Number(data.delivered || 0),
           cancelled: Number(data.cancelled || 0),
           action: data.action,
+          couriers: Array.isArray(data.couriers) ? data.couriers : [],
         });
+
 
       }
     } finally {
@@ -1387,8 +1390,22 @@ export default function AdminDashboard() {
                       <span>Received: <strong>{fraudPreview.delivered}</strong></span>
                       <span>Cancelled: <strong>{fraudPreview.cancelled}</strong></span>
                     </div>
+                    {fraudPreview.couriers && fraudPreview.couriers.length > 0 && (
+                      <div className="mt-1.5 grid grid-cols-2 gap-1.5 border-t border-current/15 pt-1.5 text-[11px]">
+                        {fraudPreview.couriers.map((c) => (
+                          <div key={c.name} className="flex items-center justify-between rounded bg-black/20 px-2 py-1">
+                            <span className="font-medium">{c.name}</span>
+                            <span className="tabular-nums font-mono">
+                              {c.delivered}/{c.total}
+                              {c.cancelled > 0 && <span className="ml-1 text-red-400">({c.cancelled}✕)</span>}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
+
 
                 <textarea required rows={2} value={inAddress} onChange={(e) => setInAddress(e.target.value)} placeholder="Full Delivery Address" className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
                 <div className="grid grid-cols-2 gap-2">

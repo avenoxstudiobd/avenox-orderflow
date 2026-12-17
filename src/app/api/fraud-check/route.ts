@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { assessDeliveryRisk, BD_PHONE_REGEX, normalizeBdPhone } from "@/lib/validation";
+import { useState } from "react";
 
 async function saveOrderRisk(
   supabase: Awaited<ReturnType<typeof createServerSupabase>>,
@@ -78,8 +79,14 @@ export async function POST(request: Request) {
             ? "Confirm by call"
             : "OK to ship";
 
-        await saveOrderRisk(supabase, orderId, risk_level, risk_ratio);
-        return NextResponse.json({ risk_level, risk_ratio, total, delivered, cancelled, action });
+  const [fraudPreview, setFraudPreview] = useState<{
+    risk_level: "low" | "medium" | "high";
+    risk_ratio: string;
+    delivered: number;
+    cancelled: number;
+    action?: string;
+  } | null>(null);
+
       }
     } catch {
       // Fall through to next provider on timeout/network issue
