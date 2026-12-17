@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Plus, Printer, Send, Settings, LogOut, Search, X, Sun, Moon, Trash2, BookOpen, Menu, Pencil } from "lucide-react";
+import { Plus, Printer, Send, Settings, LogOut, Search, X, Sun, Moon, Trash2, BookOpen, Menu, Pencil, ShieldAlert } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase";
 import {
   buildBanglaWhatsAppUrl,
@@ -113,6 +113,13 @@ export default function AdminDashboard() {
   const [inAddress, setInAddress] = useState("");
   const [inZone, setInZone] = useState<"inside_dhaka" | "outside_dhaka">("inside_dhaka");
   const [inAdvance, setInAdvance] = useState(0);
+  const [checkingFraud, setCheckingFraud] = useState(false);
+  const [fraudPreview, setFraudPreview] = useState<{
+    risk_level: "low" | "medium" | "high";
+    risk_ratio: string;
+    action?: string;
+  } | null>(null);
+
 
   function showToast(msg: string) {
     setToast(msg);
@@ -229,6 +236,54 @@ export default function AdminDashboard() {
     }
   }
 
+    async function toggleManualFraud(order: OrderRow) {
+    const nextLevel: OrderRow["risk_level"] = order.risk_level === "high" ? "low" : "high";
+    const nextRatio = nextLevel === "high" ? "Manual Flag" : "Cleared";
+    const supabase = createBrowserSupabase();
+    const { error } = await supabase
+      .from("orders")
+      .update({ risk_level: nextLevel, risk_ratio: nextRatio, updated_at: new Date().toISOString() })
+      .eq("id", order.id);
+    if (error) {
+      showToast(error.message || "Could not update fraud flag");
+      return;
+    }
+    setOrders((prev) =>
+      prev.map((o) => (o.id === order.id ? { ...o, risk_level: nextLevel, risk_ratio: nextRatio } : o))
+    );
+    showToast(nextLevel === "high" ? `Flagged ${order.recipient_phone} as High Risk` : "Fraud flag cleared");
+  }
+
+  async function runLiveFraudCheck(phone: string, orderId?: string) {
+    setCheckingFraud(true);
+    setFraudPreview(null);
+    try {
+      const res = await fetch("/api/fraud-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, orderId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || "Fraud check failed");
+        return;
+      }
+      if (orderId) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === orderId ? { ...o, risk_level: data.risk_level, risk_ratio: data.risk_ratio } : o
+          )
+        );
+        showToast(`Live check: ${data.risk_level.toUpperCase()} · ${data.risk_ratio}`);
+      } else {
+        setFraudPreview({ risk_level: data.risk_level, risk_ratio: data.risk_ratio, action: data.action });
+      }
+    } finally {
+      setCheckingFraud(false);
+    }
+  }
+
+
   async function deleteOrder(order: OrderRow) {
     if (!window.confirm(`Delete order ${order.invoice_no}? This cannot be undone.`)) return;
     const supabase = createBrowserSupabase();
@@ -243,6 +298,7 @@ export default function AdminDashboard() {
 
   function openNewOrderModal() {
     setEditingOrderId(null);
+    setFraudPreview(null);
     setInProduct(DEFAULTS.productName);
     setInCategory("General");
     setInPrice(DEFAULTS.unitPrice);
@@ -1004,9 +1060,14 @@ export default function AdminDashboard() {
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
                       <span className="font-bold text-[var(--ink)]">{o.recipient_name}</span>
                       <span className="tabular-nums text-[var(--muted)]">{o.recipient_phone}</span>
-                      <span className={`rounded border px-1.5 py-0.5 text-xs font-semibold capitalize ${RISK_BADGE[o.risk_level]}`}>
+                      <button
+                        type="button"
+                        onClick={() => toggleManualFraud(o)}
+                        className={`rounded border px-1.5 py-0.5 text-xs font-semibold capitalize ${RISK_BADGE[o.risk_level]}`}
+                      >
                         {o.risk_level} &middot; {o.risk_ratio}
-                      </span>
+                      </button>
+
                     </div>
                     <p className="text-xs text-[var(--muted)]">{o.recipient_address}</p>
                     <div className="flex items-center justify-between border-y border-[var(--border)] py-2 text-xs">
@@ -1166,6 +1227,21 @@ export default function AdminDashboard() {
                             </Link>
                             <button
                               type="button"
+                              onClick={() => toggleManualFraud(o)}
+                              title={o.risk_level === "high" ? "Clear fraud flag" : "Mark as High Risk / Fraud"}
+                              aria-label={`Flag ${o.invoice_no}`}
+                              className={`inline-flex items-center justify-center rounded-lg border p-1.5 transition ${
+                                o.risk_level === "high"
+                                  ? "border-red-500/40 bg-red-500/20 text-red-400"
+                                  : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)] hover:text-amber-400"
+                              }`}
+                            >
+                              <ShieldAlert className="h-3.5 w-3.5" />
+                            </button>
+
+                            
+                            <button
+                              type="button"
                               onClick={() => openEditModal(o)}
                               aria-label={`Edit ${o.invoice_no}`}
                               className="inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-1.5 text-[var(--ink)] transition hover:opacity-80"
@@ -1260,8 +1336,35 @@ export default function AdminDashboard() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <input required value={inName} onChange={(e) => setInName(e.target.value)} placeholder="Customer Name" className="min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
-                  <input required value={inPhone} onChange={(e) => setInPhone(e.target.value)} placeholder="017XXXXXXXX" className="tabular-nums min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
+                                    <div className="flex gap-1.5">
+                    <input
+                      required
+                      value={inPhone}
+                      onChange={(e) => {
+                        setInPhone(e.target.value);
+                        setFraudPreview(null);
+                      }}
+                      placeholder="017XXXXXXXX"
+                      className="tabular-nums min-h-[40px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      disabled={checkingFraud || !inPhone.trim()}
+                      onClick={() => runLiveFraudCheck(inPhone)}
+                      className="shrink-0 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-40"
+                    >
+                      {checkingFraud ? "..." : "Check"}
+                    </button>
+                  </div>
                 </div>
+                {fraudPreview && (
+                  <div className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold ${RISK_BADGE[fraudPreview.risk_level]}`}>
+                    <span className="capitalize">
+                      Live Risk: {fraudPreview.risk_level} &middot; {fraudPreview.risk_ratio}
+                    </span>
+                    {fraudPreview.action && <span className="font-normal opacity-90">{fraudPreview.action}</span>}
+                  </div>
+                )}
                 <textarea required rows={2} value={inAddress} onChange={(e) => setInAddress(e.target.value)} placeholder="Full Delivery Address" className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
                 <div className="grid grid-cols-2 gap-2">
                   <div>

@@ -30,6 +30,7 @@ export default function SettingsPage() {
   const [apiKey, setApiKey] = useState("");
   const [secretKey, setSecretKey] = useState("");
   const [webhookToken, setWebhookToken] = useState("");
+  const [bdcourierKey, setBdcourierKey] = useState("");
   const [sheetWebhookUrl, setSheetWebhookUrl] = useState("");
   const [showSecrets, setShowSecrets] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
@@ -49,6 +50,7 @@ export default function SettingsPage() {
         setApiKey(data.steadfast_api_key || "");
         setSecretKey(data.steadfast_secret_key || "");
         setWebhookToken(data.webhook_token || "");
+        setBdcourierKey(data.bdcourier_api_key || "");
         setSheetWebhookUrl(data.google_sheet_webhook_url || "");
       }
       else if (user.user_metadata?.shop_name) {
@@ -73,6 +75,7 @@ export default function SettingsPage() {
         steadfast_secret_key: secretKey,
         webhook_token: webhookToken,
         google_sheet_webhook_url: sheetWebhookUrl.trim(),
+        bdcourier_api_key: bdcourierKey.trim() || null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id" }
@@ -185,6 +188,32 @@ export default function SettingsPage() {
               </div>
             )}
           </div>
+
+                    <div className="border-t border-[var(--border)] pt-4">
+            <label className="mb-1 block text-xs font-semibold text-[var(--ink)]">
+              Live Fraud-Check API Key (BD Courier — Optional)
+            </label>
+            <input
+              type={showSecrets ? "text" : "password"}
+              value={bdcourierKey}
+              onChange={(e) => setBdcourierKey(e.target.value)}
+              placeholder="Paste your free BD Courier API key"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 font-mono text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500"
+            />
+            <p className="mt-1 text-[11px] text-[var(--muted)]">
+              Get a free key at{" "}
+              <a
+                href="https://bdcourier.com/api-docs"
+                target="_blank"
+                rel="noreferrer"
+                className="text-emerald-400 underline"
+              >
+                bdcourier.com/api-docs
+              </a>{" "}
+              to check customer return history across all BD couriers.
+            </p>
+          </div>
+
 
           <button type="submit" className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-500">
             <Save className="h-4 w-4" /> Save Settings
