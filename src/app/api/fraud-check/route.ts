@@ -78,22 +78,27 @@ export async function POST(request: Request) {
             ? "Confirm by call"
             : "OK to ship";
 
-        const LABELS: Record<string, string> = {
-          steadfast: "Steadfast",
-          pathao: "Pathao",
-          redx: "RedX",
-          carrybee: "CarryBee",
-          paperfly: "Paperfly",
-        };
-        const couriers = Object.entries(json.response || {}).map(([key, val]) => {
-          const d = (val as { data?: { total?: number; success?: number; cancel?: number } })?.data || {};
+        const FIXED_COURIERS = [
+          ["steadfast", "Steadfast"],
+          ["pathao", "Pathao"],
+          ["redx", "RedX"],
+          ["carrybee", "CarryBee"],
+          ["paperfly", "Paperfly"],
+        ] as const;
+        const rawMap = (json.response || {}) as Record<
+          string,
+          { data?: { total?: number; success?: number; cancel?: number } }
+        >;
+        const couriers = FIXED_COURIERS.map(([key, name]) => {
+          const d = rawMap[key]?.data || {};
           return {
-            name: LABELS[key.toLowerCase()] || key,
+            name,
             total: Number(d.total || 0),
             delivered: Number(d.success || 0),
             cancelled: Number(d.cancel || 0),
           };
         });
+
 
         await saveOrderRisk(supabase, orderId, risk_level, risk_ratio);
         return NextResponse.json({ risk_level, risk_ratio, total, delivered, cancelled, action, couriers });
