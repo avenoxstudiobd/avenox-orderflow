@@ -94,9 +94,9 @@ function AuthForm() {
     setIsLight(document.documentElement.classList.contains("light"));
     const m = params.get("mode");
     if (m === "signup") setMode("signup");
-    if (params.get("error") === "reset_expired") {
-      setError("This reset link expired or was already used. Please request a new one.");
-    }
+    const urlErr = params.get("error");
+    if (urlErr) setError(urlErr);
+
 
 
     const code = params.get("code");
