@@ -117,8 +117,11 @@ export default function AdminDashboard() {
   const [fraudPreview, setFraudPreview] = useState<{
     risk_level: "low" | "medium" | "high";
     risk_ratio: string;
+    delivered: number;
+    cancelled: number;
     action?: string;
   } | null>(null);
+
 
 
   function showToast(msg: string) {
@@ -276,13 +279,28 @@ export default function AdminDashboard() {
         );
         showToast(`Live check: ${data.risk_level.toUpperCase()} · ${data.risk_ratio}`);
       } else {
-        setFraudPreview({ risk_level: data.risk_level, risk_ratio: data.risk_ratio, action: data.action });
+        setFraudPreview({
+          risk_level: data.risk_level,
+          risk_ratio: data.risk_ratio,
+          delivered: Number(data.delivered || 0),
+          cancelled: Number(data.cancelled || 0),
+          action: data.action,
+        });
+
       }
     } finally {
       setCheckingFraud(false);
     }
   }
-
+    useEffect(() => {
+    if (!showInboxModal) return;
+    const clean = inPhone.replace(/[^\d]/g, "").replace(/^88(01\d{9})$/, "$1");
+    if (!/^01[3-9]\d{8}$/.test(clean)) return;
+    const timer = setTimeout(() => {
+      runLiveFraudCheck(clean);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [inPhone, showInboxModal]);
 
   async function deleteOrder(order: OrderRow) {
     if (!window.confirm(`Delete order ${order.invoice_no}? This cannot be undone.`)) return;
@@ -1358,13 +1376,20 @@ export default function AdminDashboard() {
                   </div>
                 </div>
                 {fraudPreview && (
-                  <div className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold ${RISK_BADGE[fraudPreview.risk_level]}`}>
-                    <span className="capitalize">
-                      Live Risk: {fraudPreview.risk_level} &middot; {fraudPreview.risk_ratio}
-                    </span>
-                    {fraudPreview.action && <span className="font-normal opacity-90">{fraudPreview.action}</span>}
+                  <div className={`space-y-1 rounded-lg border px-3 py-2 text-xs ${RISK_BADGE[fraudPreview.risk_level]}`}>
+                    <div className="flex items-center justify-between font-semibold">
+                      <span className="capitalize">
+                        Live Risk: {fraudPreview.risk_level} &middot; {fraudPreview.risk_ratio}
+                      </span>
+                      {fraudPreview.action && <span className="font-normal opacity-90">{fraudPreview.action}</span>}
+                    </div>
+                    <div className="flex gap-3 text-[11px] font-medium opacity-90">
+                      <span>Received: <strong>{fraudPreview.delivered}</strong></span>
+                      <span>Cancelled: <strong>{fraudPreview.cancelled}</strong></span>
+                    </div>
                   </div>
                 )}
+
                 <textarea required rows={2} value={inAddress} onChange={(e) => setInAddress(e.target.value)} placeholder="Full Delivery Address" className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-emerald-500" />
                 <div className="grid grid-cols-2 gap-2">
                   <div>

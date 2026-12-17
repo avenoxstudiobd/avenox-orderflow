@@ -25,11 +25,24 @@ export async function POST(request: Request) {
 
   const apiKey = (merchant?.bdcourier_api_key || process.env.BDCOURIER_API_KEY || "").trim();
   if (!apiKey) {
-    return NextResponse.json(
-      { error: "Add your free BD Courier API key in Settings first (or set BDCOURIER_API_KEY)." },
-      { status: 400 }
-    );
+    const { data: history } = await supabase
+      .from("orders")
+      .select("status")
+      .eq("recipient_phone", phone);
+    const delivered = (history || []).filter((h) => h.status === "delivered").length;
+    const cancelled = (history || []).filter((h) => h.status === "cancelled").length;
+    const local = assessDeliveryRisk(delivered, cancelled);
+    return NextResponse.json({
+      risk_level: local.risk_level,
+      risk_ratio: local.risk_ratio,
+      total: delivered + cancelled,
+      delivered,
+      cancelled,
+      label: local.risk_level === "low" ? "Safe" : local.risk_level,
+      action: local.risk_level === "high" ? "Take advance" : "OK to ship",
+    });
   }
+
 
   try {
     const res = await fetch("https://api.bdcourier.com/courier-check", {
