@@ -78,14 +78,25 @@ export async function POST(request: Request) {
             ? "Confirm by call"
             : "OK to ship";
 
-  const [fraudPreview, setFraudPreview] = useState<{
-    risk_level: "low" | "medium" | "high";
-    risk_ratio: string;
-    delivered: number;
-    cancelled: number;
-    action?: string;
-  } | null>(null);
+        const LABELS: Record<string, string> = {
+          steadfast: "Steadfast",
+          pathao: "Pathao",
+          redx: "RedX",
+          carrybee: "CarryBee",
+          paperfly: "Paperfly",
+        };
+        const couriers = Object.entries(json.response || {}).map(([key, val]) => {
+          const d = (val as { data?: { total?: number; success?: number; cancel?: number } })?.data || {};
+          return {
+            name: LABELS[key.toLowerCase()] || key,
+            total: Number(d.total || 0),
+            delivered: Number(d.success || 0),
+            cancelled: Number(d.cancel || 0),
+          };
+        });
 
+        await saveOrderRisk(supabase, orderId, risk_level, risk_ratio);
+        return NextResponse.json({ risk_level, risk_ratio, total, delivered, cancelled, action, couriers });
       }
     } catch {
       // Fall through to next provider on timeout/network issue
@@ -129,6 +140,7 @@ export async function POST(request: Request) {
           delivered,
           cancelled,
           action,
+          couriers: [],
         });
       }
     } catch {
@@ -154,5 +166,6 @@ export async function POST(request: Request) {
     delivered,
     cancelled,
     action,
+    couriers: [],
   });
 }
