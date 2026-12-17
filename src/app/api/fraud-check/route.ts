@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { assessDeliveryRisk, BD_PHONE_REGEX, normalizeBdPhone } from "@/lib/validation";
-import { useState } from "react";
 
 async function saveOrderRisk(
   supabase: Awaited<ReturnType<typeof createServerSupabase>>,
