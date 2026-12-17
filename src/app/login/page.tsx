@@ -66,7 +66,14 @@ function AuthForm() {
 
   const [lang, setLang] = useState<"en" | "bn">("en");
   const [isLight, setIsLight] = useState(false);
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "reset">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "reset">(
+    params.get("mode") === "reset"
+      ? "reset"
+      : params.get("mode") === "signup"
+      ? "signup"
+      : "signin"
+  );
+
 
   const [shopName, setShopName] = useState("");
   const [shopSlug, setShopSlug] = useState("");
@@ -94,19 +101,11 @@ function AuthForm() {
     setIsLight(document.documentElement.classList.contains("light"));
     const m = params.get("mode");
     if (m === "signup") setMode("signup");
+    else if (m === "reset") setMode("reset");
     const urlErr = params.get("error");
     if (urlErr) setError(urlErr);
-
-
-
-    const code = params.get("code");
-    if (code) {
-      const supabase = createBrowserSupabase();
-      supabase.auth.getSession().then(({ data }) => {
-        if (!data.session) supabase.auth.exchangeCodeForSession(code);
-      });
-    }
   }, [params]);
+
 
   useEffect(() => {
     const supabase = createBrowserSupabase();
